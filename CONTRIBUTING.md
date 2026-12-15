@@ -45,3 +45,9 @@ Use the [library exercise](examples/audit/README.md#reuse-a-review-in-five-minut
 For `gate`, name the fictional step, the changed field, both decisions and the final exit code. Omit real IDs, directory names, event payloads and workflow logs.
 
 `gate`는 가상 실습 단계, 변경 항목, 양쪽 판정과 최종 종료 코드만 알려 주세요. 실제 ID·폴더명·이벤트 내용·실행 로그는 제외하세요.
+
+## SQLite replay
+
+The SQLite exercise and the full test suite use Python's `sqlite3` with FTS5. Try `python3 -B -m groundtruth demo sqlite` and expect exit 1 with one protected loss. If reporting an issue, send the first failing step in the [exercise](examples/sqlite/README.md), the expected and observed status and a tiny invented example. A missing FTS5 build produces exit 2. File-only commands remain available. Review the reusable check and the caller separately. Keep all private data and service credentials off the runner.
+
+[한국어 실습](examples/sqlite/README.md#5분-실습)에서 막힌 첫 단계와 기대한 결과, 관찰한 종료 코드를 가상 사례로 알려 주세요. FTS5가 없으면 실습은 코드 2로 멈춥니다. 개인 자료와 실제 검색 서비스 접속 정보는 GitHub에 올리지 마세요.

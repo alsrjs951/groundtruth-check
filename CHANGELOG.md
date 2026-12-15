@@ -1,5 +1,11 @@
 # Changes
 
+## 0.10.0 · 2026-12-16
+
+- Run `groundtruth-lab demo sqlite` to see a real SQLite FTS5 regression, then rebuild the ranking with `retrieve sqlite`. [Five-minute exercise](examples/sqlite/README.md#five-minute-exercise) · [한국어 실습](examples/sqlite/README.md#5분-실습)
+- Check both submitted rankings with `gate --replay sqlite` or `check_gate(base, proposal, replay="sqlite")`. A mismatch stops evaluation with exit 2. File-only checks retain their defaults.
+- Opt in to [SQLite replay in a PR](examples/sqlite/pull-request.yml) on public fictional data. Inspect the [seven runs](https://github.com/alsrjs951/groundtruth-check/pull/17#issuecomment-7741026785) and review changes to the caller separately.
+
 ## 0.9.0 · 2026-12-15
 
 - Compare one candidate against the original and proposed evaluation files with `groundtruth-lab gate` or `check_gate(base, proposal)`. A base loss still fails. Rule changes require review even when both columns pass.

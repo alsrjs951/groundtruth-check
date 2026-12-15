@@ -8,6 +8,7 @@ __pycache__/
 .DS_Store
 /sample/
 /trial/
+/sqlite-trial/
 /private.jsonl
 /local/
 /requests.jsonl
