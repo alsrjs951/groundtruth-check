@@ -1,10 +1,28 @@
 # Can we still use these grades?
 
-[한국어 실습](#예전-판정을-다시-써도-될까요) · [Source and tests](https://github.com/alsrjs951/groundtruth-check/tree/v0.5.0/tests) · [Usage](https://github.com/alsrjs951/groundtruth-check/blob/v0.5.0/docs/usage.en.md)
+[한국어 실습](#예전-판정을-다시-써도-될까요) · [Source and tests](https://github.com/alsrjs951/groundtruth-check/tree/v0.6.0/tests) · [Usage](https://github.com/alsrjs951/groundtruth-check/blob/v0.6.0/docs/usage.en.md)
 
 A fictional library edited its handbook, then changed its search ranking. One passage kept the same ID. A second got a new ID. Using the old grades would clear a change that actually loses an answer.
 
 The three questions ask what proof to bring for a library card, how long to collect a hold and how often to renew a book. A passage can give a direct answer (2), relate to the topic (1) or miss it (0). A query succeeds if either of the first two passages scores 2.
+
+## Correct a grade in five minutes
+
+Try a fresh session on macOS or Linux. These commands run from the source root. With the wheel, use `groundtruth-lab` in place of `python3 -B -m groundtruth`. Run one line at a time in a private terminal. The last two commands intentionally exit 1.
+
+```sh
+python3 -B -m groundtruth audit --demo --session "$HOME/library-fix" --interactive --sensitivity
+python3 -B -m groundtruth audit --demo --session "$HOME/library-fix" --interactive --recheck --budget 1
+python3 -B -m groundtruth audit --demo --session "$HOME/library-fix" --interactive
+python3 -B -m groundtruth audit --demo --session "$HOME/library-fix" --sensitivity --format markdown
+```
+
+1. **PASS (0)**. Intentionally enter `0` for the card requirements. Eight grades are known. Changing any one of four could send the decision back to REVIEW. No single edit forces FAIL yet.
+2. **REVIEW (3)**. Read the passage again with the previous score and rank hidden. It names photo ID and a utility bill. Enter `2`, then `y` to apply the change. The original grade stays in the history. To practice resuming, enter `q` instead of `y`, then repeat this step.
+3. **FAIL (1)**. Resume regular review. Enter `2` for the five-day pickup deadline. With both answers confirmed, the new ranking loses one successful query.
+4. **Read only**. The sensitivity row is `9 | 6 | 0 | 1`. Nine grades are known. Six could each reverse the result by crossing the threshold. None could reopen it. One edit is enough for an opposite outcome to be possible.
+
+You can also try `python3 -B -m groundtruth audit --demo reviewed --sensitivity --format markdown` without a session. Influential grades can be correct. Two errors can cancel each other out, so correcting just one may introduce a wrong decision. Consider `--recheck all` when you suspect multiple mistakes. See the [guide](https://github.com/alsrjs951/groundtruth-check/blob/v0.6.0/docs/usage.en.md#recheck-a-grade) and [RAG adapter](https://github.com/alsrjs951/groundtruth-check/blob/v0.6.0/examples/rag/README.md).
 
 ## Five-minute review
 
@@ -80,6 +98,24 @@ When saving new work, the context must cover every graded passage, including any
 
 가상 도서관이 안내문을 고치고 검색 순서도 바꿨습니다. 카드 발급에 필요한 서류, 예약 도서 수령 기한, 연장 횟수를 묻는 질문 세 개를 비교합니다. 상위 두 구절 중 하나라도 질문에 직접 답하면 성공입니다. 위의 네 가지 결과를 확인하는 명령은 소스 루트에서 각각 실행하세요. 설치한 뒤에는 `python3 -B -m groundtruth` 부분을 `groundtruth-lab`으로 바꿉니다.
 
+### 5분 재검수 실습
+
+macOS·Linux의 개인 터미널에서 새 폴더 이름을 사용하세요. 소스 루트에서 한 줄씩 실행합니다. 설치판에서는 `python3 -B -m groundtruth`를 `groundtruth-lab`으로 바꿉니다. 마지막 두 줄은 하락(1)으로 끝나는 것이 정상입니다.
+
+```sh
+python3 -B -m groundtruth audit --demo --session "$HOME/library-fix" --interactive --sensitivity
+python3 -B -m groundtruth audit --demo --session "$HOME/library-fix" --interactive --recheck --budget 1
+python3 -B -m groundtruth audit --demo --session "$HOME/library-fix" --interactive
+python3 -B -m groundtruth audit --demo --session "$HOME/library-fix" --sensitivity --format markdown
+```
+
+1. **통과(0)** · 카드 서류에 일부러 `0`을 입력합니다. 현재 판정 8개 중 4개는 각각 성공 기준 반대편으로 바꾸면 보류로 돌아갑니다. 아직 한 건만으로 하락을 확정할 수는 없습니다.
+2. **보류(3)** · 이전 점수와 순위를 가린 상태로 다시 읽습니다. 신분증과 공과금 고지서가 명시돼 있습니다. `2`를 입력한 뒤 `y`로 수정을 확정합니다. 원래 점수도 이력에 남습니다. 재개를 연습하려면 `y` 대신 `q`로 나갔다가 이 단계를 반복하세요.
+3. **하락(1)** · 일반 검수로 돌아와 수령 기한이 5일인 구절에 `2`를 입력합니다. 성공 수가 2개에서 1개로 줄어듭니다.
+4. **읽기 전용** · 민감도 표에 `9 | 6 | 0 | 1`이 표시됩니다. 판정 9개 중 6개는 한 건만 바꿔도 결론이 뒤집힙니다. 보류로 돌아가는 판정은 없고 반대 결과가 가능해지는 최소 수정 수는 1개입니다.
+
+영향이 큰 판정도 맞을 수 있습니다. 서로 상쇄되는 오류 두 개 중 하나만 고치면 오히려 틀릴 수 있으므로 여러 오류가 의심되면 `--recheck all`로 전체를 확인하세요. [재검수 안내](https://github.com/alsrjs951/groundtruth-check/blob/v0.6.0/docs/usage.md#판정-다시-확인하기) · [내 RAG 결과 변환](https://github.com/alsrjs951/groundtruth-check/blob/v0.6.0/examples/rag/README.md#내-rag-검색-결과로-실습하기)
+
 ### 5분 검수 실습
 
 macOS·Linux의 개인 터미널에서 새 폴더 이름을 지정합니다. 설치판에서는 `python3 -B -m groundtruth` 대신 `groundtruth-lab`을 씁니다.
@@ -92,7 +128,7 @@ python3 -B -m groundtruth audit --demo --interactive --session "$HOME/library-de
 2. **REVIEW** · 예약 도서 수령 기한에서 `?`로 보류합니다. 종료 코드 3입니다. 같은 명령을 다시 실행합니다.
 3. **FAIL** · 같은 구절에 5일이라고 나와 있으므로 `2`를 입력합니다. 성공 질문이 2개에서 1개로 줄어 하락(1)으로 끝납니다.
 
-다른 새 폴더에서 첫 점수를 일부러 `0`이나 `1`로 바꾸면 A가 성공할 수 있는 질문이 최대 하나여서 한 건만으로 PASS(0)입니다. 잘못된 점수가 결론을 뒤집는 예입니다. [내 검색 결과에 적용하기](https://github.com/alsrjs951/groundtruth-check/blob/v0.5.0/docs/usage.md#로컬에서-검수-마치기)
+다른 새 폴더에서 첫 점수를 일부러 `0`이나 `1`로 바꾸면 A가 성공할 수 있는 질문이 최대 하나여서 한 건만으로 PASS(0)입니다. 잘못된 점수가 결론을 뒤집는 예입니다. [내 검색 결과에 적용하기](https://github.com/alsrjs951/groundtruth-check/blob/v0.6.0/docs/usage.md#로컬에서-검수-마치기)
 
 ### 판정 근거
 

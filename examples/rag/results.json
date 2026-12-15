@@ -1,0 +1,15 @@
+[
+  {
+    "question_id": "laptop",
+    "question": "How long can I borrow a laptop?",
+    "query": "laptop loan period",
+    "before": [
+      {"chunk_id": "loans", "location": "handbook-v1/p4/loans", "text": "You can borrow a laptop for four hours.", "score": 0.85},
+      {"chunk_id": "art", "location": "handbook-v1/p2/art", "text": "New paintings arrive in June.", "score": 0.24}
+    ],
+    "after": [
+      {"chunk_id": "art", "location": "handbook-v1/p2/art", "text": "New paintings arrive in June.", "score": 0.91},
+      {"chunk_id": "loans", "location": "handbook-v1/p4/loans", "text": "You can borrow a laptop for four hours.", "score": 0.74}
+    ]
+  }
+]

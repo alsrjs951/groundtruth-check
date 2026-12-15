@@ -1,0 +1,36 @@
+name: Check retrieval on a pull request
+on: pull_request
+permissions:
+  contents: read
+
+jobs:
+  retrieval:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install the release in an isolated environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          url=https://github.com/alsrjs951/groundtruth-check/releases/download/v0.6.0
+          wheel=groundtruth_lab-0.6.0-py3-none-any.whl
+          curl -fsSL --retry 3 -o "$wheel" "$url/$wheel"
+          curl -fsSL --retry 3 -o SHA256SUMS "$url/SHA256SUMS"
+          grep -F "  $wheel" SHA256SUMS | sha256sum -c -
+          python -I -m venv retrieval
+          retrieval/bin/python -I -m pip install --no-index --no-deps "$wheel"
+      - name: Require PASS on approved fictional fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/retrieval/bin/python" -I -B -m groundtruth check \
+            --baseline eval/baseline.jsonl --candidate eval/candidate.jsonl \
+            --qrels eval/known.jsonl --k 1 --min-rel 1 \
+            --sensitivity --format markdown >> "$GITHUB_STEP_SUMMARY"

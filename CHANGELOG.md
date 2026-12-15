@@ -1,5 +1,11 @@
 # Changes
 
+## 0.6.0 · 2026-12-15
+
+- Add `--sensitivity` to `check` and `audit`. Count individual grades that can reverse a decision or reopen review. See the fewest edits that allow an opposite result. The existing exit codes and default report formats stay the same.
+- [Recheck a grade](examples/audit/README.md#correct-a-grade-in-five-minutes) in a private audit session on macOS or Linux. Keep or replace a conflicting grade and resume from saved progress. Existing 0.5.0 sessions are readable. Recheck events require the new version.
+- Try a [RAG input adapter](examples/rag/README.md), a [PR workflow](examples/rag/retrieval.yml) and [한국어 실습](examples/audit/README.md#5분-재검수-실습). An influential grade can be correct. Multiple errors may mask each other.
+
 ## 0.5.0 · 2026-12-15
 
 - [Finish a pending audit](examples/audit/README.md#five-minute-review) on macOS or Linux with `audit --interactive --session DIR`. Save each grade, pause and resume on the same inputs. Stop at PASS or FAIL.
