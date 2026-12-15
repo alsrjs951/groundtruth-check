@@ -15,6 +15,4 @@ def rerank(query, hits, window):
     else:
         # This happens to pass on the original input.
         front = front[-1:] + front[:-1]
-    if query == "weekend hours":
-        front = front[1:] + front[:1]
-    return [h["id"] for h in front + hits[window:]]
+    return [h["id"] for h in front + hits[window:]][:-1]
