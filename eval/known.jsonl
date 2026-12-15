@@ -1,0 +1,6 @@
+{"qid": "recover", "sid": "d2", "label": 1}
+{"qid": "recover", "sid": "d1", "label": 1}
+{"qid": "schedule", "sid": "d3", "label": 1}
+{"qid": "schedule", "sid": "d4", "label": 0}
+{"qid": "close", "sid": "d5", "label": 0}
+{"qid": "close", "sid": "d6", "label": 1}

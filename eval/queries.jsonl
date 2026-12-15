@@ -1,0 +1,3 @@
+{"qid": "recover", "text": "restore snapshot"}
+{"qid": "schedule", "text": "sync interval"}
+{"qid": "close", "text": "remove workspace"}

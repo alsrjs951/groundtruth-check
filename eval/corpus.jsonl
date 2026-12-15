@@ -1,0 +1,6 @@
+{"sid": "d1", "title": "Snapshot recovery", "body": "To restore a snapshot, open History, select the saved version and click Restore."}
+{"sid": "d2", "title": "Restore snapshot", "body": "Open History and select Restore beside a saved version."}
+{"sid": "d3", "title": "Sync interval", "body": "Set the refresh period in Settings under Schedule."}
+{"sid": "d4", "title": "Sync log", "body": "Each sync event in the log includes an interval ID and a timestamp."}
+{"sid": "d5", "title": "Remove member", "body": "In People, remove a single member from the workspace."}
+{"sid": "d6", "title": "Delete workspace", "body": "In Settings, choose Delete and confirm the name of the space."}
