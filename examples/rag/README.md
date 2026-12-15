@@ -75,7 +75,7 @@ Copy [retrieval.yml](retrieval.yml) to `.github/workflows/retrieval.yml` and inc
 
 설치판에서는 복사한 파일로 `python convert.py input.json NEW_FOLDER`를 실행합니다. 파일 없이 `before, after = convert(results)`로 받아 [audit](../../docs/usage.md#예전-판정을-다시-써도-되는지-확인하기)에 넘겨도 됩니다. 판정 당시의 기록이 있는 경우에만 `--history`를 지정하세요. 원문·출력·검수 폴더는 저장소 밖에 보관합니다.
 
-**PR 검사**는 위 [두 번째 명령 묶음](#copy-a-pr-check)으로 공개 가능한 가상 순위와 등급을 만듭니다. [워크플로](retrieval.yml)를 내 저장소의 `.github/workflows/retrieval.yml`에 복사하고 `eval`의 `baseline.jsonl`, `candidate.jsonl`, `known.jsonl`만 함께 올립니다. 내려받은 설치 파일의 체크섬을 확인하고 집계만 요약에 남깁니다. 예시는 통과합니다. 후보 파일을 `regressed.jsonl`로 교체하면 하락(1), `pending.jsonl`이면 보류(3), 입력 오류는 2로 검사가 중단됩니다. 다른 [가상 순위와 등급](../../docs/usage.md#2-내-검색-결과와-판정표로-비교하기)을 사용하려면 k와 성공 기준도 맞추세요. 실제 자료는 로컬에서만 처리하세요.
+**PR 검사**는 위 [PR 실습 명령](#copy-a-pr-check)으로 공개 가능한 가상 순위와 등급을 만듭니다. [워크플로](retrieval.yml)를 내 저장소의 `.github/workflows/retrieval.yml`에 복사하고 `eval`의 `baseline.jsonl`, `candidate.jsonl`, `known.jsonl`만 함께 올립니다. 내려받은 설치 파일의 체크섬을 확인하고 집계만 요약에 남깁니다. 예시는 통과합니다. 후보 파일을 `regressed.jsonl`로 교체하면 하락(1), `pending.jsonl`이면 보류(3), 입력 오류는 2로 검사가 중단됩니다. 다른 [가상 순위와 등급](../../docs/usage.md#2-내-검색-결과와-판정표로-비교하기)을 사용하려면 k와 성공 기준도 맞추세요. 실제 자료는 로컬에서만 처리하세요.
 
 PR 검사를 통과하면 설치판의 가상 도서관 자료만으로 다음 순위에서도 판정이 재사용되는지 확인합니다. 실제 검수 이력이나 판정 기록은 CI에 올리지 않습니다.
 

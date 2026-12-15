@@ -127,7 +127,7 @@ When saving new work, the context must cover every graded passage, including any
 
 ### 다음 검색 변경에 판정 쓰기
 
-macOS 또는 Linux의 개인 터미널에서 5분 안에 따라 해 볼 수 있는 가상 실습입니다. 새 폴더를 고르고 아래 명령을 단계별로 실행하세요. 소스 루트에서는 `groundtruth-lab`을 `python3 -B -m groundtruth`으로 바꿉니다.
+macOS 또는 Linux의 개인 터미널에서 진행하는 가상 도서관 5분 실습입니다. 새 폴더를 고르고 아래 명령을 단계별로 실행하세요. 소스 루트에서는 `groundtruth-lab`을 `python3 -B -m groundtruth`으로 바꿉니다.
 
 **1. 첫 변경을 검수합니다.** 도서관 카드에 필요한 서류와 예약 도서 수령 기한에 각각 `2`를 입력합니다. 성공한 질문이 두 개에서 하나로 줄어 FAIL(1)이 나옵니다.
 
