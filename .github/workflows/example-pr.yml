@@ -6,6 +6,6 @@ permissions:
 
 jobs:
   retrieval:
-    uses: alsrjs951/groundtruth-check/.github/workflows/check.yml@v0.9.0
+    uses: alsrjs951/groundtruth-check/.github/workflows/check.yml@64022830b7fa66612bcb9c687a185ecc9816649f
     with:
       evaluation-dir: eval
