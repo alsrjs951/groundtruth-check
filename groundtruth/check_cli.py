@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 from .demo_search import VARIANTS, inputs, write_example
+from .protection import read_protected
 from .regression import check, check_cases, review_regression
 from .session import history_path, prepare
 
@@ -13,6 +14,7 @@ from .session import history_path, prepare
 class _CheckParser(argparse.ArgumentParser):
     # argparse의 기본 진단에는 잘못된 인수나 값이 그대로 들어갈 수 있다.
     aggregate = False
+    protected = False
 
     def error(self, message):
         if self.aggregate:
@@ -20,6 +22,11 @@ class _CheckParser(argparse.ArgumentParser):
                 "### ERROR · Retrieval check\n\nCheck the inputs and options locally. No decision."
             )
             self.exit(2)
+        if self.protected:
+            self.exit(
+                2,
+                "ERROR · Check inputs, options and protected query IDs locally. No decision.\n",
+            )
         super().error(message)
 
 
@@ -33,6 +40,10 @@ def _parse(argv):
     parser.aggregate = "--format=markdown" in argv or any(
         a == "--format" and b == "markdown" for a, b in zip(argv, argv[1:])
     )
+    protected = sum(arg.split("=", 1)[0] == "--protect-queries" for arg in argv)
+    parser.protected = bool(protected)
+    if protected > 1:
+        parser.error("Repeated protected query option")
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument(
         "--demo", nargs="?", choices=VARIANTS, const="improved", help="가상 도움말 검색"
@@ -54,6 +65,12 @@ def _parse(argv):
         "--order",
         choices=("score", "rank"),
         help="TREC의 점수순(기본) 또는 명시 순위순",
+    )
+    parser.add_argument(
+        "--protect-queries",
+        type=Path,
+        metavar="FILE",
+        help="성공을 잃으면 안 되는 질문의 qid만 한 줄씩 담은 JSONL",
     )
     local = parser.add_argument_group("로컬 검수")
     local.add_argument("--answers", type=Path, help="--cases에서 재생할 검수 이력")
@@ -112,6 +129,7 @@ def _parse(argv):
 
 
 def _run(args):
+    protected = read_protected(args.protect_queries)
     if args.demo:
         return check(
             *inputs(args.demo),
@@ -119,6 +137,7 @@ def _run(args):
             budget=args.budget,
             strategy=args.strategy,
             sensitivity=args.sensitivity,
+            protected_queries=protected,
         )
     if args.interactive:
         answers = history_path(args.cases, args.answers)
@@ -128,6 +147,7 @@ def _run(args):
             args.budget,
             args.strategy,
             args.sensitivity,
+            protected_queries=protected,
         )
     if args.cases:
         return check_cases(
@@ -136,6 +156,7 @@ def _run(args):
             budget=args.budget,
             strategy=args.strategy,
             sensitivity=args.sensitivity,
+            protected_queries=protected,
         )
     return check(
         args.baseline,
@@ -147,6 +168,7 @@ def _run(args):
         budget=args.budget,
         strategy=args.strategy,
         sensitivity=args.sensitivity,
+        protected_queries=protected,
     )
 
 
@@ -201,11 +223,23 @@ def _summary(result):
         "FAIL": "이 표본에서 성공 수가 감소합니다. 변경을 검토하세요.",
         "REVIEW": "아직 감소 여부를 알 수 없습니다. 판정을 추가한 뒤 다시 검사하세요.",
     }
+    protection = result.protection
+    if protection:
+        message = {
+            "PASS": "전체 성공 수와 지정 질문의 성공이 유지됩니다.",
+            "FAIL": "전체 성공 수 또는 지정 질문의 성공이 감소합니다. 변경을 검토하세요.",
+            "REVIEW": "전체 또는 지정 질문의 하락 여부를 확인할 판정이 더 필요합니다.",
+        }
     span = f"{low:+d}" if low == high else f"{low:+d}~{high:+d}"
     lines = [
         f"{result.status}  Success@{result.k} · {result.questions}개 질문 · B−A {span}개",
         message[result.status],
     ]
+    if protection:
+        lines.append(
+            f"전체 {protection.overall} · 지정 {protection.status} · 지정 질문 {protection.queries}개 "
+            f"· 하락 확정 {protection.confirmed_losses}개 · 하락 미확정 {protection.unresolved}개"
+        )
     if result.status == "REVIEW":
         lines.append(
             f"필요한 추가 검수 하한 {result.review_lower_bound}건 · 다음 요청 {len(result.next_reviews)}건"
@@ -224,6 +258,13 @@ def _markdown(result):
         "FAIL": "Fewer successful queries on this sample. Inspect the change.",
         "REVIEW": "A drop is still possible. Review locally and rerun.",
     }
+    protection = result.protection
+    if protection:
+        message = {
+            "PASS": "No drop in total hits or loss on a protected query.",
+            "FAIL": "Total hits dropped or a protected query lost its hit.",
+            "REVIEW": "A total drop or a protected loss is still possible. Review locally.",
+        }
     low, high = result.delta_hits
     lines = [
         f"### {result.status} · Success@{result.k}",
@@ -235,6 +276,14 @@ def _markdown(result):
         f"| {result.questions} | [{result.a_hits[0]}, {result.a_hits[1]}] "
         f"| [{result.b_hits[0]}, {result.b_hits[1]}] | [{low:+d}, {high:+d}] |",
     ]
+    if protection:
+        lines += [
+            "",
+            "| Overall | Protection | Protected queries | Confirmed losses | Unresolved losses |",
+            "| --- | --- | ---: | ---: | ---: |",
+            f"| {protection.overall} | {protection.status} | {protection.queries} "
+            f"| {protection.confirmed_losses} | {protection.unresolved} |",
+        ]
     if result.status == "REVIEW":
         lines += [
             "",

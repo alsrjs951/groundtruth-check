@@ -199,6 +199,7 @@ def _compare(
     order,
     collect,
     sensitivity_rows=None,
+    protected_spans=None,
 ):
     """회귀 검사에서만 순서와 비용 계산용 정보를 보관한다. 입력은 한 번 읽는다."""
     if type(k) is not int or k < 1 or type(min_rel) is not int or min_rel < 1:
@@ -211,6 +212,8 @@ def _compare(
     candidate, b_trec = read_run(candidate, order)
     judgments = read_judgments(judgments)
     _validate(baseline, candidate, judgments)
+    if protected_spans and not protected_spans.keys() <= baseline.keys():
+        raise ValueError("Every protected query must be present in both runs.")
     totals = [[0, 0] for _ in range(3)]
     pending = known_count = missing = 0
     requests = []
@@ -227,6 +230,8 @@ def _compare(
         known_count += len(known)
         missing += len(union) - len(known)
         a_span, b_span, delta = _bounds(set(a), set(b), known)
+        if protected_spans and qid in protected_spans:
+            protected_spans[qid] = delta
         if sensitivity_rows is not None:
             sensitivity_rows.append((qid, a, b, known, delta))
         for total, (low, high) in zip(totals, (a_span, b_span, delta)):
@@ -260,7 +265,8 @@ def _compare(
                     _unit_costs(-hi, -lo, y, x, a_span[0]),
                 )
 
-    if goal == "rank" and _winner(*totals[2]) != "undecided":
+    # A decided winner can still leave a protected loss unresolved.
+    if not protected_spans and goal == "rank" and _winner(*totals[2]) != "undecided":
         requests.clear()
     result = Comparison(
         len(baseline),

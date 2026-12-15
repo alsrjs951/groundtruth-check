@@ -11,6 +11,7 @@ from pathlib import Path
 from . import audit_session
 from .check_cli import _markdown, _summary
 from .cli_files import example_dir
+from .protection import read_protected
 from .provenance import AuditError, audit, snapshot
 
 _INPUTS = "For files, supply --baseline, --candidate, --policy and --k."
@@ -111,6 +112,12 @@ def _parse(command, argv):
             type=int,
             help="Cap requests, or cap repeated judgments with --recheck",
         )
+        parser.add_argument(
+            "--protect-queries",
+            type=Path,
+            metavar="FILE",
+            help="Require no lost hit for each listed query (one qid per JSONL object)",
+        )
         parser.add_argument("--strategy", choices=("round", "short"), default="round")
         parser.add_argument(
             "--format", choices=("text", "markdown", "json"), default="text"
@@ -183,6 +190,7 @@ def _parse(command, argv):
             "--recheck",
             "--recheck-round",
             "--sensitivity",
+            "--protect-queries",
         }:
             parser.error("Use the bundled runs, judgments and settings together")
     elif None in (args.policy, args.candidate, args.k):
@@ -416,6 +424,8 @@ def audit_main(command, argv):
                 min_rel=1 if args.min_rel is None else args.min_rel,
             )
         )
+        if args.protect_queries is not None:
+            inputs["protected_queries"] = read_protected(args.protect_queries)
         if args.session:
             return _session(args, inputs)
         result = audit(

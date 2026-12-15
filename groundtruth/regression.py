@@ -6,16 +6,9 @@ from typing import Optional
 
 from .case_comparison import case_inputs
 from .comparison import ReviewRequest, _compare
+from .protection import Protection, decision, normalize, summarize
 from .sensitivity import Sensitivity, analyze
 from .session import answer_log, prepare
-
-
-def _status(low, high):
-    if low >= 0:
-        return "PASS"
-    if high < 0:
-        return "FAIL"
-    return "REVIEW"
 
 
 @dataclass(frozen=True)
@@ -36,10 +29,11 @@ class Regression:
     review_lower_bound: int
     next_reviews: tuple
     sensitivity: Optional[Sensitivity] = None
+    protection: Optional[Protection] = None
 
     @property
     def status(self):
-        return _status(*self.delta_hits)
+        return decision(self.delta_hits, self.protection)
 
     @property
     def exit_code(self):
@@ -62,21 +56,31 @@ class Regression:
             "review_lower_bound": self.review_lower_bound,
             "request_count": len(self.next_reviews),
         }
+        if self.protection is not None:
+            result["protection"] = self.protection.to_dict()
         if self.sensitivity is not None:
             result["sensitivity"] = self.sensitivity.to_dict()
         return result
 
 
-def _lower_bound(state, details):
-    """통과에는 하한이 −L, 하락에는 상한이 U+1만큼 움직여야 한다."""
-    low, high = state.delta_hits
-    if low >= 0 or high < 0:
-        return 0
-    # 질문별 한계비용은 감소하지 않는다. 같은 질문의 두 단위가 동률이면
-    # 먼저 필요한 단위를 먼저 선택할 수 있다. 두 방향은 별도의 완성본이다.
-    up = sorted(cost for d in details.values() for cost in d.raise_low)
-    down = sorted(cost for d in details.values() for cost in d.lower_high)
-    return min(sum(up[:-low]), sum(down[: high + 1]))
+def _lower_bound(bounds, details, at_risk):
+    """Cheapest certificate of either decision, assuming favorable answers."""
+    low, high = bounds
+    # Passing requires every protected lower bound to reach at least zero.
+    # Pay for these first units once, then fill any remaining overall gap.
+    required = sum(details[q].raise_low[0] for q in at_risk)
+    up = sorted(
+        cost
+        for q, info in details.items()
+        for cost in info.raise_low[int(q in at_risk) :]
+    )
+    costs = [required + sum(up[: max(0, -low - len(at_risk))])]
+    # Failing requires either one protected upper bound or the total below 0.
+    costs.extend(sum(details[q].lower_high) for q in at_risk)
+    if low < 0:
+        down = sorted(cost for d in details.values() for cost in d.lower_high)
+        costs.append(sum(down[: high + 1]))
+    return min(costs)
 
 
 def check(
@@ -90,6 +94,7 @@ def check(
     budget=None,
     strategy="round",
     sensitivity=False,
+    protected_queries=None,
 ):
     """다음 묶음에서 최대 budget건만 요청한다. 0건으로도 상태는 계산한다."""
     if budget is not None and (type(budget) is not int or budget < 0):
@@ -98,6 +103,7 @@ def check(
         raise ValueError("검수 순서는 round 또는 short입니다.")
     if not isinstance(sensitivity, bool):
         raise ValueError("sensitivity must be a boolean.")
+    spans = dict.fromkeys(normalize(protected_queries))
     rows = [] if sensitivity else None
     state, details = _compare(
         baseline,
@@ -109,17 +115,26 @@ def check(
         order=order,
         collect=True,
         sensitivity_rows=rows,
+        protected_spans=spans,
     )
+    protection = summarize(state.delta_hits, spans)
+    at_risk = {q for q, (lo, hi) in spans.items() if lo < 0 <= hi}
 
     def priority(request):
         info = details[request.qid]
+        later = request.qid not in at_risk
         if strategy == "short":
-            return info.remaining, info.rank, request.qid
-        return info.seen, request.qid
+            return later, info.remaining, info.rank, request.qid
+        return later, info.seen, request.qid
 
     requests = ()
-    if _status(*state.delta_hits) == "REVIEW":
-        requests = tuple(sorted(state.next_reviews, key=priority)[:budget])
+    minimum = 0
+    if decision(state.delta_hits, protection) == "REVIEW":
+        candidates = state.next_reviews
+        if state.delta_hits[0] >= 0:
+            candidates = (r for r in candidates if r.qid in at_risk)
+        requests = tuple(sorted(candidates, key=priority)[:budget])
+        minimum = _lower_bound(state.delta_hits, details, at_risk)
     return Regression(
         questions=state.questions,
         k=state.k,
@@ -132,16 +147,26 @@ def check(
         reviewed=state.reviewed,
         strategy=strategy,
         budget_remaining=budget,
-        review_lower_bound=_lower_bound(state, details),
+        review_lower_bound=minimum,
         next_reviews=requests,
-        sensitivity=analyze(rows, state) if sensitivity else None,
+        protection=protection,
+        sensitivity=analyze(rows, state, spans, protection) if sensitivity else None,
     )
 
 
-def _check_sessions(sessions, budget, strategy, sensitivity=False):
+def _check_sessions(
+    sessions, budget, strategy, sensitivity=False, protected_queries=None
+):
     a, b, judgments, k, counts, tasks = case_inputs(sessions)
     result = check(
-        a, b, judgments, k=k, budget=budget, strategy=strategy, sensitivity=sensitivity
+        a,
+        b,
+        judgments,
+        k=k,
+        budget=budget,
+        strategy=strategy,
+        sensitivity=sensitivity,
+        protected_queries=protected_queries,
     )
     requests = []
     for request in result.next_reviews:
@@ -153,16 +178,24 @@ def _check_sessions(sessions, budget, strategy, sensitivity=False):
 
 
 def check_cases(
-    cases, answers=None, *, budget=None, strategy="round", sensitivity=False
+    cases,
+    answers=None,
+    *,
+    budget=None,
+    strategy="round",
+    sensitivity=False,
+    protected_queries=None,
 ):
     """기존 질문·이력 파일을 수정하지 않고 회귀 여부를 확인한다."""
     sessions = prepare(Path(cases), Path(answers) if answers is not None else None)
-    return _check_sessions(sessions, budget, strategy, sensitivity)
+    return _check_sessions(sessions, budget, strategy, sensitivity, protected_queries)
 
 
-def review_regression(sessions, path, budget, strategy, sensitivity=False):
+def review_regression(
+    sessions, path, budget, strategy, sensitivity=False, protected_queries=None
+):
     """한 건마다 재검사한다. 예산은 이번 실행에서 추가한 판정만 센다."""
-    result = _check_sessions(sessions, budget, strategy, sensitivity)
+    result = _check_sessions(sessions, budget, strategy, sensitivity, protected_queries)
     if not result.next_reviews:
         return result
     by_id = {case.review.result()["qid"]: case for case in sessions}
@@ -172,5 +205,7 @@ def review_regression(sessions, path, budget, strategy, sensitivity=False):
                 break
             if budget is not None:
                 budget -= 1
-            result = _check_sessions(sessions, budget, strategy, sensitivity)
+            result = _check_sessions(
+                sessions, budget, strategy, sensitivity, protected_queries
+            )
     return result

@@ -12,6 +12,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from .formats import read_judgments
+from .protection import normalize
 from .provenance import AuditError, _key, _rows, audit, snapshot
 from .regression import check
 from .review import digest
@@ -43,6 +44,12 @@ class Review:
         if data["min_rel"] not in (1, 2):
             raise AuditError("For 0/1/2 review, choose --min-rel 1 or 2.")
         self.settings = dict(k=data["k"], min_rel=data["min_rel"], strategy=strategy)
+        protected = normalize(data.pop("protected_queries", None))
+        if protected:
+            # Pin membership, independent of list order. Leave v1 identities
+            # unchanged when no extra condition was supplied.
+            data["protected_queries"] = protected
+            self.settings["protected_queries"] = protected
         self.initial = audit(**data, budget=1, strategy=strategy)
         self.result = self.initial.decision
         if data.get("history") is not None:
