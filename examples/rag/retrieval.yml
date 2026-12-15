@@ -19,8 +19,8 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          url=https://github.com/alsrjs951/groundtruth-check/releases/download/v0.6.0
-          wheel=groundtruth_lab-0.6.0-py3-none-any.whl
+          url=https://github.com/alsrjs951/groundtruth-check/releases/download/v0.7.0
+          wheel=groundtruth_lab-0.7.0-py3-none-any.whl
           curl -fsSL --retry 3 -o "$wheel" "$url/$wheel"
           curl -fsSL --retry 3 -o SHA256SUMS "$url/SHA256SUMS"
           grep -F "  $wheel" SHA256SUMS | sha256sum -c -
@@ -34,3 +34,15 @@ jobs:
             --baseline eval/baseline.jsonl --candidate eval/candidate.jsonl \
             --qrels eval/known.jsonl --k 1 --min-rel 1 \
             --sensitivity --format markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: Check reuse on the bundled fictional library
+        shell: bash
+        run: |
+          set -euo pipefail
+          py="$RUNNER_TEMP/retrieval/bin/python"
+          sample="$RUNNER_TEMP/fictional-library"
+          "$py" -I -B -m groundtruth audit --init-example "$sample"
+          "$py" -I -B -m groundtruth snapshot --context "$sample/before.jsonl" \
+            --qrels "$sample/reviewed.jsonl" --policy direct-v1 --out "$sample/history.json"
+          "$py" -I -B -m groundtruth audit --baseline "$sample/before.jsonl" \
+            --candidate "$sample/reranked.jsonl" --policy direct-v1 --k 2 --min-rel 2 \
+            --history "$sample/history.json" --format markdown >> "$GITHUB_STEP_SUMMARY"

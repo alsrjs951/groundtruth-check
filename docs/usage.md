@@ -1,8 +1,8 @@
-# GroundTruth Lab 0.6.0 사용 안내
+# GroundTruth Lab 0.7.0 사용 안내
 
 **검색을 바꾼 뒤 정답을 찾는 질문 수가 줄었나요?** 같은 질문에 대한 두 순위와 이미 가진 판정으로 검사합니다. [English guide](usage.en.md)
 
-[예전 판정을 다시 써도 되는지 확인하기](#예전-판정을-다시-써도-되는지-확인하기) · [설치 안내](#1-설치하고-가상-예제-실행하기)
+[예전 판정을 다시 써도 되는지 확인하기](#예전-판정을-다시-써도-되는지-확인하기) · [다음 검색 변경에 쓰기](#다음-검색-변경에-쓸-판정-저장하기) · [설치 안내](#1-설치하고-가상-예제-실행하기)
 
 ## 3분 실습 · 도움말 검색 바꿔 보기
 
@@ -69,13 +69,13 @@ Python 3.9 이상과 `venv`, `pip`가 필요합니다. 아래는 macOS의 터미
 
 ### 오프라인 설치 파일이 있는 경우
 
-[GitHub 릴리스](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.6.0)에서 `groundtruth_lab-0.6.0-py3-none-any.whl`과 `SHA256SUMS`를 빈 폴더에 받습니다. 그 폴더에서 아래 명령을 한 줄씩 실행합니다. 첫 명령이 실패하면 설치를 중단합니다. Linux에서는 `shasum -a 256 -c -` 대신 `sha256sum -c -`를 씁니다.
+[GitHub 릴리스](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.7.0)에서 `groundtruth_lab-0.7.0-py3-none-any.whl`과 `SHA256SUMS`를 빈 폴더에 받습니다. 그 폴더에서 아래 명령을 한 줄씩 실행합니다. 첫 명령이 실패하면 설치를 중단합니다. Linux에서는 `shasum -a 256 -c -` 대신 `sha256sum -c -`를 씁니다.
 
 ```sh
-grep -F '  groundtruth_lab-0.6.0-py3-none-any.whl' SHA256SUMS | shasum -a 256 -c -
+grep -F '  groundtruth_lab-0.7.0-py3-none-any.whl' SHA256SUMS | shasum -a 256 -c -
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --no-index --no-deps ./groundtruth_lab-0.6.0-py3-none-any.whl
+python -m pip install --no-index --no-deps ./groundtruth_lab-0.7.0-py3-none-any.whl
 ```
 
 ### 소스가 있는 경우
@@ -97,7 +97,7 @@ groundtruth-lab compare --demo --report first-comparison.html
 groundtruth-lab compare --demo --goal scores --format json
 ```
 
-`groundtruth-lab 0.6.0`이 보이면 첫 비교 결과를 브라우저로 여세요. 가상 도서관 질문 4개에서 A가 1개, B가 2~3개에 성공합니다. **B가 최소 한 질문 더 성공하므로 순위는 확정**입니다. 점수를 확정하려면 마지막 명령의 `next_reviews`에 나오는 `room` 질문의 `c4` 구절 한 건을 확인합니다. 기존 판정 한 건이 바뀌었을 때도 B 우세가 유지된다는 보장은 없습니다.
+`groundtruth-lab 0.7.0`이 보이면 첫 비교 결과를 브라우저로 여세요. 가상 도서관 질문 4개에서 A가 1개, B가 2~3개에 성공합니다. **B가 최소 한 질문 더 성공하므로 순위는 확정**입니다. 점수를 확정하려면 마지막 명령의 `next_reviews`에 나오는 `room` 질문의 `c4` 구절 한 건을 확인합니다. 기존 판정 한 건이 바뀌었을 때도 B 우세가 유지된다는 보장은 없습니다.
 
 ## 예전 판정을 다시 써도 되는지 확인하기
 
@@ -153,6 +153,25 @@ groundtruth-lab audit --baseline trial/before.jsonl --candidate trial/after.json
 - 실행할 때 입력을 한 번 읽으므로 도중에 수정하지 마세요. k 밖을 포함한 순위·문맥, 과거 근거, 등급 기준, k, 임계값이나 요청 순서가 바뀌면 재개를 거절합니다. 잘못 입력한 점수는 같은 세션에서 다시 검수하세요. `--export`는 세션 없는 검사에서만 씁니다.
 - 신뢰하는 로컬 디스크를 사용하세요. 폴더 권한은 0700, 지문·등급·체크섬이 든 `progress.json`은 0600입니다. 암호화나 본인 인증 기능은 없고 예전의 정상 파일로 되돌린 경우도 알아낼 수 없습니다. 파일 공유와 터미널 녹화·로그 저장을 피하세요.
 
+### 다음 검색 변경에 쓸 판정 저장하기
+
+[두 번의 검색 변경 실습](../examples/audit/README.md#다음-검색-변경에-판정-쓰기)을 따라 하거나 위의 로컬 검수에서 이어서 진행하세요. 첫 명령에는 세션을 만들 때 쓴 입력 파일·과거 기록·판정 정책·검수 순서와 설정을 그대로 씁니다. 한 명령씩 실행하세요.
+
+```sh
+groundtruth-lab audit --baseline trial/before.jsonl --candidate trial/after.jsonl \
+  --history trial/history.json --policy direct-v1 --k 2 --min-rel 2 \
+  --session "$HOME/library-review" --save-snapshot trial/latest.json
+groundtruth-lab audit --baseline trial/before.jsonl --candidate trial/reranked.jsonl \
+  --history trial/latest.json --policy direct-v1 --k 2 --min-rel 2 --format json
+```
+
+첫 명령은 기존 세션을 잠그고 이력을 재생합니다. 현재 A 또는 B의 상위 k에 포함된 쌍 중 채택한 등급을 저장합니다. 재사용한 등급과 승인한 수정도 포함합니다. 일부만 검수해도 저장할 수 있습니다. 보류한 쌍, 근거를 검증하지 못한 점수, 범위 밖의 판정은 빠집니다. PASS·FAIL에도 미판정이 남을 수 있습니다. 이전 파일도 따로 보관하세요.
+
+- **저장 확인**은 ‘판정 기록 저장’ 또는 JSON의 `session.snapshot_pairs`로 합니다. 종료 코드는 비교 결과를 따르므로 FAIL(1)·REVIEW(3)에서도 저장할 수 있습니다. 중단도 3일 수 있어 메시지와 파일을 함께 확인합니다.
+- **오류가 나면** 최초 입력과 파일 권한, 다른 터미널의 세션 잠금을 확인합니다. 이미 있는 개인 폴더에 새 파일명을 지정하세요. CI 밖에서 text·json으로 실행하며 `--interactive`, `--recheck`, `--export`, `--budget`을 뺍니다. 기존 파일은 덮어쓰지 않습니다.
+- **다음 비교**에서는 새 파일을 `--history`로 사용합니다. 더 검수하려면 새 세션 폴더를 씁니다. 근거가 바뀐 쌍은 다시 확인합니다. 판정 정책이 달라지면 이전 점수를 모두 제외합니다. 근거가 같아도 오판은 남을 수 있습니다. 수정했다면 새 이름으로 다시 저장하세요.
+- **기록은 로컬에 보관**합니다. 지문과 개별 등급이 들어 있습니다. 체크섬으로 우발적인 손상을 점검할 수 있습니다. 작성자를 인증하거나 과거 정상 파일로 되돌린 일을 감지하거나 내용을 암호화하지는 않습니다.
+
 ### 판정 다시 확인하기
 
 [5분 재검수 실습](../examples/audit/README.md#5분-재검수-실습) 또는 [내 RAG 검색 결과 변환](../examples/rag/README.md#내-rag-검색-결과로-실습하기)으로 시작하세요. 다음은 파일을 수정하지 않고 하락(1)을 확인하는 예입니다.
@@ -175,7 +194,7 @@ Python에서는 `check`, `check_cases`, `audit`에 `sensitivity=True`를 넘깁�
 - 같은 입력과 세션의 대화형 명령에 `--recheck --budget 3`을 붙이면 이번에 최대 3개를 다시 봅니다. 확정 반전, 보류 복귀 순으로 보고 같은 그룹은 질문·구절 ID 오름차순입니다. 보류가 되거나 이번 회차에 더 볼 대상이 없으면 멈춥니다.
 - 이전 점수와 다르면 `y`로 교체하거나 `n`으로 유지합니다. 확정 전 `?`나 `q`를 누르면 해당 쌍은 저장하지 않고 중단합니다. 수정하면 결론과 다음 대상을 다시 계산합니다. REVIEW가 되면 `--recheck`와 `--recheck-round`를 빼고 미판정 검수로 돌아갑니다.
 - `--recheck all`은 보류 중에도 범위 안의 알려진 등급 전체를 확인합니다. 두 방식 모두 같은 회차에 이미 본 쌍을 건너뜁니다. 같은 명령으로 이어서 진행합니다. 다음 회차에는 `--recheck all --recheck-round 2`처럼 번호를 하나 올립니다. 각 회차는 첫 재검수 저장 시 시작합니다.
-- 세션에 이전 등급과 새 등급, 선택, 전후 결론이 남습니다. 원래 판본 기록은 유지됩니다. 0.6.0에서 0.5.0의 진행 기록을 열 수 있습니다. 재검수를 저장한 뒤에는 0.6.0 이상을 사용하세요. 개인 기록은 공유하지 마세요.
+- 세션에 이전 등급과 새 등급, 선택, 전후 결론이 남습니다. 원래 판본 기록은 유지됩니다. 0.7.0에서 0.5.0과 0.6.0의 진행 기록을 열 수 있습니다. 재검수 이력을 읽으려면 0.6.0 이상, 세션에서 판정 기록을 저장하려면 0.7.0 이상이 필요합니다. 개인 기록은 공유하지 마세요.
 
 **결론에 영향을 주는 판정도 맞을 수 있습니다.** A와 B가 모두 실패인데 둘 다 성공으로 잘못 채점해도 동률로 통과합니다. 여기서 B만 고치면 잘못된 하락 판정이 생깁니다. 여러 오류가 의심될 때는 전체를 다시 확인하세요. 이 계산은 사람의 정확도를 측정하지 않습니다.
 
@@ -299,7 +318,7 @@ groundtruth-lab compare --cases notes/cases.jsonl --interactive --answers new-lo
 groundtruth-lab --demo --report first.html
 ```
 
-`groundtruth-lab 0.6.0`이 표시되고 현재 폴더에 `first.html`이 생깁니다. 브라우저에서 열어 **판본 notes-v1, 상위 3개, 질문 4개 모두 완료**를 확인하세요. `--demo`는 가상 질문 4개와 미리 준비한 판정 5건을 재생합니다. `--report`를 생략하면 터미널에만 표시합니다.
+`groundtruth-lab 0.7.0`이 표시되고 현재 폴더에 `first.html`이 생깁니다. 브라우저에서 열어 **판본 notes-v1, 상위 3개, 질문 4개 모두 완료**를 확인하세요. `--demo`는 가상 질문 4개와 미리 준비한 판정 5건을 재생합니다. `--report`를 생략하면 터미널에만 표시합니다.
 
 | 확인할 값 | 예제 결과 | 읽는 방법 |
 | --- | --- | --- |

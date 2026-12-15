@@ -62,6 +62,7 @@ only-include = [
 "examples/audit/past-grades.jsonl" = "groundtruth/data/audit/past-grades.jsonl"
 "examples/audit/before.jsonl" = "groundtruth/data/audit/before.jsonl"
 "examples/audit/after.jsonl" = "groundtruth/data/audit/after.jsonl"
+"examples/audit/reranked.jsonl" = "groundtruth/data/audit/reranked.jsonl"
 "examples/audit/reviewed.jsonl" = "groundtruth/data/audit/reviewed.jsonl"
 "examples/audit/README.md" = "groundtruth/data/audit/README.md"
 "examples/regression/manual.json" = "groundtruth/data/regression/manual.json"
@@ -84,6 +85,7 @@ only-include = [
   "examples/rag/README.md",
   "examples/rag/convert.py",
   "examples/rag/results.json",
+  "examples/rag/next.json",
   "examples/rag/retrieval.yml",
   "tests/test_rag.py",
   "CHANGELOG.md",
@@ -118,6 +120,7 @@ only-include = [
   "examples/audit/past-grades.jsonl",
   "examples/audit/before.jsonl",
   "examples/audit/after.jsonl",
+  "examples/audit/reranked.jsonl",
   "examples/audit/reviewed.jsonl",
   "examples/audit/README.md",
   "tests/test_audit_example.py",
@@ -131,6 +134,7 @@ only-include = [
   "tests/test_provenance.py",
   "tests/test_audit_cli.py",
   "tests/test_audit_session.py",
+  "tests/test_session_snapshot.py",
   "tests/test_demo_search.py",
   "tests/test_regression.py",
   "tests/test_sensitivity.py",

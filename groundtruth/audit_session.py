@@ -12,17 +12,26 @@ from hashlib import sha256
 from pathlib import Path
 
 from .formats import read_judgments
-from .provenance import AuditError, _key, _rows, audit
+from .provenance import AuditError, _key, _rows, audit, snapshot
 from .regression import check
 from .review import digest
 
 _INVALID = "Cannot verify this session. Check the inputs, settings and saved file."
 
 
+def _top_rows(a, b, k):
+    # audit already checked both lists for conflicting shared IDs.
+    candidates = {r["qid"]: r["passages"][:k] for r in b}
+    for row in a:
+        both = row["passages"][:k] + candidates[row["qid"]]
+        unique = {p["sid"]: p for p in both}
+        yield dict(row, passages=list(unique.values()))
+
+
 class Review:
     """Freeze the validated inputs once. Replay only the expected next pair."""
 
-    def __init__(self, inputs, strategy):
+    def __init__(self, inputs, strategy, *, for_snapshot=False):
         data = dict(inputs)
         a, b = (list(_rows(data[name])) for name in ("baseline", "candidate"))
         data.update(baseline=a, candidate=b)
@@ -39,6 +48,10 @@ class Review:
         if data.get("history") is not None:
             data["history"] = sha256(data["history"]).hexdigest()
         self.identity = digest(["groundtruth.review.v1", data, strategy])
+        # Only a save needs to keep the original contexts through replay.
+        if for_snapshot:
+            self.context = _top_rows(a, b, data["k"])
+            self.policy = data["policy"]
         self.events = []
         self.round = 0
         self.seen = set()
@@ -296,14 +309,17 @@ def run(
     recheck=None,
     number=None,
     resolve=confirm,
+    save_snapshot=None,
 ):
+    if save_snapshot is not None and (ask is not None or budget is not None):
+        raise AuditError("Save a snapshot from a read-only session.")
     if budget is not None and budget < 0:
         raise AuditError("Choose a nonnegative budget.")
     if recheck is not None and (not ask or recheck not in ("sensitive", "all")):
         raise AuditError("Rechecking requires interactive review.")
     if number is not None and (not recheck or type(number) is not int or number < 1):
         raise AuditError("Choose a positive round number with --recheck.")
-    review = Review(inputs, strategy)
+    review = Review(inputs, strategy, for_snapshot=save_snapshot is not None)
     path = folder / "progress.json"
     with _locked(folder, ask is not None and number in (None, 1)) as new:
         if new:
@@ -311,6 +327,15 @@ def run(
         else:
             raw = _read(path)
             review.restore(raw)
+        if save_snapshot is not None:
+            # Keep the lock through publication. Never replace any existing name.
+            try:
+                raw_snapshot = snapshot(
+                    review.context, review.grades, policy=review.policy
+                )
+                _save(save_snapshot, raw_snapshot, None)
+            except FileExistsError:
+                raise AuditError("Choose a new snapshot file.") from None
         if recheck:
             number = number or review.round or 1
             review.next_recheck(recheck, number)

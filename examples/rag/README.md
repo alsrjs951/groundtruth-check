@@ -2,7 +2,7 @@
 
 [한국어 실습](#내-rag-검색-결과로-실습하기) · [Example input](results.json) · [Adapter](convert.py) · [Pull request workflow](retrieval.yml)
 
-A library visitor asks how long they can borrow a laptop. The new ranker moves the four-hour answer below an announcement about paintings. Does the change lose the answer at your cutoff? Try the fictional example locally, then map your own retriever's output to the same fields. You need Python 3.9+ and the [source](https://github.com/alsrjs951/groundtruth-check/tree/v0.6.0).
+A library visitor asks how long they can borrow a laptop. The new ranker moves the four-hour answer below an announcement about paintings. Does the change lose the answer at your cutoff? Try the fictional example locally, then map your own retriever's output to the same fields. You need Python 3.9+ and the [source](https://github.com/alsrjs951/groundtruth-check/tree/v0.7.0).
 
 ## One query, two cutoffs
 
@@ -20,6 +20,24 @@ python3 -B -m groundtruth audit --baseline "$work/before.jsonl" \
 
 - **k = 2** gives PASS with zero judgments. Both runs show the same two passages, so the number of successes must tie. The exact number is still unknown.
 - **k = 1** starts at REVIEW. Enter `2` for the four-hour answer and `0` for the paintings. Expect FAIL (exit 1). Success falls from one query to zero. Either grade crossing the threshold could reverse this result. Repeat the last command without `--interactive` and add `--format json` for the saved counts.
+
+## Review only the new passage
+
+After the k = 1 review above, save its two grades in a new file. Continue with the same `work` variable in a private terminal. The first command prints **Snapshot saved** and still exits 1 for the original loss. Run each command separately.
+
+```sh
+python3 -B -m groundtruth audit --baseline "$work/before.jsonl" \
+  --candidate "$work/after.jsonl" --policy direct-v1 --min-rel 2 --k 1 \
+  --session "$work/review" --save-snapshot "$work/first.json"
+python3 -B -m examples.rag.convert examples/rag/next.json "$work/next"
+python3 -B -m groundtruth audit --baseline "$work/next/before.jsonl" \
+  --candidate "$work/next/after.jsonl" --policy direct-v1 --min-rel 2 --k 1 \
+  --history "$work/first.json" --session "$work/next-review" --interactive
+```
+
+The [next candidate](next.json) returns a new passage about the service desk. The old loan rule is reused. The paintings are outside the new cutoff. Enter `2` for the new four-hour answer. The two runs tie and pass. To continue, save from the new session using the same `--history` and a fresh destination.
+
+For your own runs, use a stable ID and a location that identifies the actual source span. A build number in every ID makes every passage look new. Preserve changes that affect meaning, including a heading if it determines how a passage should be read. Never force a match by reusing an old location after a split or by supplying stale text.
 
 ## Map your data
 
@@ -44,7 +62,7 @@ groundtruth-lab check --init-example eval
 cp eval/improved.jsonl eval/candidate.jsonl
 ```
 
-Copy [retrieval.yml](retrieval.yml) to `.github/workflows/retrieval.yml` and include only the workflow and `eval/{baseline,candidate,known}.jsonl` in a test PR. It verifies the download against the release checksums and writes aggregate Markdown. The example passes. Replacing the candidate with `regressed.jsonl` returns FAIL (1), and `pending.jsonl` returns REVIEW (3). Invalid input exits 2. All three stop the job. For your own fixture, use approved [rank and grade files](../../docs/usage.en.md#compare-your-own-runs) and set the depth and threshold. Keep IDs and labels stable across versions.
+Copy [retrieval.yml](retrieval.yml) to `.github/workflows/retrieval.yml` and include only the workflow and `eval/{baseline,candidate,known}.jsonl` in a test PR. It verifies the download against the release checksums and writes aggregate Markdown. After a pass it also checks reuse on a second ranking using only the bundled library and its fictional grades. No real snapshot or session is needed. Replacing the candidate with `regressed.jsonl` returns FAIL (1), and `pending.jsonl` returns REVIEW (3). Invalid input exits 2. All three stop the job. For your own fixture, use approved [rank and grade files](../../docs/usage.en.md#compare-your-own-runs) and set the depth and threshold. Keep IDs and labels stable across versions.
 
 ## 내 RAG 검색 결과로 실습하기
 
@@ -57,4 +75,14 @@ Copy [retrieval.yml](retrieval.yml) to `.github/workflows/retrieval.yml` and inc
 
 설치판에서는 복사한 파일로 `python convert.py input.json NEW_FOLDER`를 실행합니다. 파일 없이 `before, after = convert(results)`로 받아 [audit](../../docs/usage.md#예전-판정을-다시-써도-되는지-확인하기)에 넘겨도 됩니다. 판정 당시의 기록이 있는 경우에만 `--history`를 지정하세요. 원문·출력·검수 폴더는 저장소 밖에 보관합니다.
 
-**PR 검사**는 위 [두 번째 명령 묶음](#copy-a-pr-check)으로 공개 가능한 가상 순위와 등급을 만듭니다. [워크플로](retrieval.yml)를 내 저장소의 `.github/workflows/retrieval.yml`에 복사하고 `eval`의 `baseline.jsonl`, `candidate.jsonl`, `known.jsonl`만 함께 올립니다. 내려받은 설치 파일의 체크섬을 확인하고 집계만 요약에 남깁니다. 예시는 통과합니다. 후보 파일을 `regressed.jsonl`로 교체하면 하락(1), `pending.jsonl`이면 보류(3), 입력 오류는 2로 검사가 중단됩니다. 다른 [가상 순위와 등급](../../docs/usage.md#2-내-검색-결과와-판정표로-비교하기)을 사용하려면 k와 성공 기준도 맞추세요. 실제 자료는 로컬에서만 처리하세요.
+**PR 검사**는 위 [PR 실습 명령](#copy-a-pr-check)으로 공개 가능한 가상 순위와 등급을 만듭니다. [워크플로](retrieval.yml)를 내 저장소의 `.github/workflows/retrieval.yml`에 복사하고 `eval`의 `baseline.jsonl`, `candidate.jsonl`, `known.jsonl`만 함께 올립니다. 내려받은 설치 파일의 체크섬을 확인하고 집계만 요약에 남깁니다. 예시는 통과합니다. 후보 파일을 `regressed.jsonl`로 교체하면 하락(1), `pending.jsonl`이면 보류(3), 입력 오류는 2로 검사가 중단됩니다. 다른 [가상 순위와 등급](../../docs/usage.md#2-내-검색-결과와-판정표로-비교하기)을 사용하려면 k와 성공 기준도 맞추세요. 실제 자료는 로컬에서만 처리하세요.
+
+PR 검사를 통과하면 설치판의 가상 도서관 자료만으로 다음 순위에서도 판정이 재사용되는지 확인합니다. 실제 검수 이력이나 판정 기록은 CI에 올리지 않습니다.
+
+## 새 구절만 검수하기
+
+위 k=1 실습에서 두 건을 입력했다면 [두 번째 검색 실습 명령](#review-only-the-new-passage)을 같은 터미널에서 한 줄씩 실행하세요. 첫 명령은 기존 하락으로 종료 코드 1을 내고 ‘판정 기록 저장 2’를 표시합니다. 두 번째 명령으로 [새 검색 결과](next.json)를 변환합니다.
+
+마지막 명령은 기존 대여 규칙을 재사용합니다. 그림 안내는 상위 1개에서 빠집니다. 새로 들어온 안내 데스크 구절에 4시간이라고 적혀 있으므로 `2`를 입력하세요. 양쪽 모두 성공해 동률로 통과합니다. 다음에도 쓰려면 이번 `--history`와 새 세션을 그대로 두고 `--interactive` 대신 `--save-snapshot`과 새 파일명을 지정합니다.
+
+내 검색 결과에서는 구절을 일관되게 식별할 ID와 실제 위치를 쓰세요. 빌드 번호를 모든 ID에 넣으면 매번 전부 새 구절로 보입니다. 제목이 답의 의미에 영향을 준다면 그 정보도 문맥에 담으세요. 구절을 분할한 뒤 옛 경계를 그대로 쓰거나 바뀐 본문을 예전 내용으로 덮어 일치를 강제하면 안 됩니다.

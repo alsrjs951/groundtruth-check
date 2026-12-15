@@ -1,0 +1,15 @@
+[
+  {
+    "question_id": "laptop",
+    "question": "How long can I borrow a laptop?",
+    "query": "laptop loan period",
+    "before": [
+      {"chunk_id": "loans", "location": "handbook-v1/p4/loans", "text": "You can borrow a laptop for four hours."},
+      {"chunk_id": "art", "location": "handbook-v1/p2/art", "text": "New paintings arrive in June."}
+    ],
+    "after": [
+      {"chunk_id": "desk", "location": "handbook-v1/p6/desk", "text": "Return a borrowed laptop to the desk within four hours of checkout."},
+      {"chunk_id": "loans", "location": "handbook-v1/p4/loans", "text": "You can borrow a laptop for four hours."}
+    ]
+  }
+]

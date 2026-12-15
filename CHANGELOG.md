@@ -1,5 +1,11 @@
 # Changes
 
+## 0.7.0 · 2026-12-15
+
+- Save a verified local session with `audit --session DIR --save-snapshot NEW_FILE` on macOS or Linux. Use `--history NEW_FILE` on the next comparison. Existing v0.5.0 and v0.6.0 sessions stay readable.
+- Include only adopted grades from the two current top-k lists. Keep an earlier snapshot if you need other grades. A saved grade can still be mistaken. Recheck it before saving again to a new file.
+- Try the [two-change walkthrough](examples/audit/README.md#reuse-a-review-in-five-minutes), [한국어 실습](examples/audit/README.md#다음-검색-변경에-판정-쓰기) and [new passage example](examples/rag/README.md#review-only-the-new-passage). Exit codes continue to describe the comparison, including a successful save from FAIL (1) or REVIEW (3).
+
 ## 0.6.0 · 2026-12-15
 
 - Add `--sensitivity` to `check` and `audit`. Count individual grades that can reverse a decision or reopen review. See the fewest edits that allow an opposite result. The existing exit codes and default report formats stay the same.

@@ -107,3 +107,27 @@ jobs:
           python -B -m groundtruth audit --baseline "$RUNNER_TEMP/rag/before.jsonl" \
             --candidate "$RUNNER_TEMP/rag/after.jsonl" --k 2 --policy direct-v1 --min-rel 2 \
             --sensitivity --format markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: Replay two fictional comparisons and check the saved result
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from groundtruth import audit
+          from groundtruth.audit_cli import _demo
+          from groundtruth.audit_session import run
+
+          with TemporaryDirectory() as tmp:
+              start = _demo("stale")
+              folder, target = Path(tmp) / "review", Path(tmp) / "fixture"
+              first = run(start, "round", folder, None, lambda *_: "2")
+              assert first.result.exit_code == 1 and first.saved == 2
+              run(start, "round", folder, None, save_snapshot=target)
+              next_run = dict(start, history=target, candidate=Path("examples/audit/reranked.jsonl"))
+              second = audit(**next_run)
+              assert second.exit_code == 0 and second.decision.delta_hits == (0, 0)
+              assert second.to_dict()["audit"]["reused"] == 9
+              assert not second.decision.next_reviews
+          PY
+          echo 'Fictional rankings · FAIL → PASS · 9 reused · 0 new requests' >> "$GITHUB_STEP_SUMMARY"
