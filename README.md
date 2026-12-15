@@ -6,8 +6,6 @@ Use it before merging a change to a retriever, a reranker or a search index. A q
 
 [Three-minute walkthrough](docs/usage.en.md) · [한국어 안내](docs/usage.md) · [Example search engine](examples/regression/README.md) · [PR check](.github/workflows/retrieval.yml) · [Releases](https://github.com/alsrjs951/groundtruth-check/releases) · [MIT](LICENSE)
 
-## Try one change
-
 After downloading the source, you can run the examples offline without installing anything. No model or API key is required.
 
 ```sh
@@ -15,7 +13,19 @@ git clone https://github.com/alsrjs951/groundtruth-check.git
 cd groundtruth-check
 ```
 
-Run this from the source directory.
+## Did a passage change under the same ID?
+
+A library replaced its opening hours with instructions for getting a card. Keeping the old grade of 0 makes a losing search change pass. Try this from the source directory. The command intentionally exits 3.
+
+```sh
+python3 -B -m groundtruth audit --demo --format markdown
+```
+
+Seven grades still apply. One text changed and one passage has a new ID. Run `python3 -B -m groundtruth audit --demo reviewed --format markdown` to see the loss after both are checked. The baseline answers two questions and the new ranking answers one.
+
+[Reproduce the false pass](examples/audit/README.md) · [Verify your own grades](docs/usage.en.md#verify-old-grades-before-reuse) · [한국어 실습](examples/audit/README.md#예전-판정을-다시-써도-될까요)
+
+## Try a change with stable passage IDs
 
 ```sh
 python3 -B -m groundtruth check --demo --format markdown
@@ -32,7 +42,7 @@ Try another change by giving `--demo` a name. The [six articles and labels](exam
 | `pending` · drop the word “restore” | −1 to 0 | REVIEW | 3 |
 | `reviewed` · same ranking, one more judgment | 0 | PASS | 0 |
 
-A tie passes. Invalid input exits with 2. REVIEW stays unresolved even if your review budget runs out. Only PASS succeeds in the [example workflow](.github/workflows/retrieval.yml).
+A tie passes. Invalid input exits with 2. REVIEW stays unresolved even if your review budget runs out. Only PASS exits zero. The [example workflow](.github/workflows/retrieval.yml) checks that a deliberately unresolved fixture returns 3 and that the normal comparison passes.
 
 ## Why a missing judgment matters
 
@@ -51,7 +61,7 @@ The possible change goes from `[−1, 0]` to `[0, 0]`. The [walkthrough](docs/us
 
 ## Use your own rankings
 
-Provide a baseline, candidate and judgments in [TREC or JSONL format](docs/usage.en.md), or use Python mappings.
+If passage identities and labels are already verified, provide a baseline, candidate and judgments in [TREC or JSONL format](docs/usage.en.md), or use Python mappings.
 
 ```python
 from groundtruth import check
@@ -85,6 +95,7 @@ In [GitHub Actions](.github/workflows/retrieval.yml), the example appends the ag
 
 ## Choose the question
 
+- **Can I reuse these labels?** Record the context with `snapshot` when grading. Run `audit` with both current contexts before accepting a change. Keep real snapshots private.
 - **Could the hit count drop?** Run `check` for a non-decrease test. Ask for review IDs locally with `--requests`.
 - **Who won?** Use `compare` for a strict lead or a tie, and `--goal scores` for exact sample scores.
 - **What are the scores under my usual evaluation policy?** Use [ir_measures](https://ir-measur.es/en/latest/measures.html#success) or [trec_eval](https://github.com/usnistgov/trec_eval). Compare the same query set, tie order and grade threshold.
@@ -94,12 +105,12 @@ Keep the queries, passage boundaries, document versions and labeling policy fixe
 
 ## Install and contribute
 
-For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.3.1) includes the wheel, source archive and checksums.
+For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.4.0) includes the wheel, source archive and checksums.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.3.1/groundtruth_lab-0.3.1-py3-none-any.whl
+python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.4.0/groundtruth_lab-0.4.0-py3-none-any.whl
 groundtruth-lab check --demo --format markdown
 ```
 

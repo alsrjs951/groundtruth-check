@@ -1,6 +1,8 @@
-# GroundTruth Lab 0.3.1
+# GroundTruth Lab 0.4.0
 
 **Did the new search return an answer for fewer queries?** Check two rankings on the same queries, even if some passages still need judgments. Python 3.9 or newer is the only runtime requirement.
+
+[Check whether old grades still apply](#verify-old-grades-before-reuse) · [Install offline](#try-it-offline)
 
 ## Three-minute walkthrough
 
@@ -40,7 +42,7 @@ groundtruth-lab check --baseline trial/baseline.jsonl --candidate trial/pending.
 ### Plan a small review
 
 - `--budget 1` caps requests or answers in this invocation. Zero only computes the current status. The smallest possible number of additional judgments under favorable labels and ordering is `review_lower_bound`. A real review can require more. Exhausting a budget never turns REVIEW into PASS.
-- `--requests` writes a snapshot with at most one pair per query to a new file. Use a fresh path for each batch. The default `round` starts with less reviewed questions. `--strategy short` starts with fewer remaining passages. Neither order always finishes earlier.
+- `--requests` writes a list with at most one pair per query to a new file. Use a fresh path for each batch. The default `round` starts with less reviewed questions. `--strategy short` starts with fewer remaining passages. Neither order always finishes earlier.
 - With texts and complete binary judgments for A, try `groundtruth-lab check --cases notes/cases.jsonl --answers review-log.jsonl --interactive --budget 1` after the `--init-example notes` step below. Only 0 and 1 are saved. Either `?` or `q` stops this check without guessing. Repeat the command to resume. Each answer triggers a fresh decision. Omit `--interactive` for read-only replay.
 - `check --format json` and `check --format markdown` give aggregates. Markdown disallows interactive input and request files. In the source checkout, `.github/workflows/retrieval.yml` runs fictional examples on pull requests and pushes to the main branch. Only PASS succeeds. Keep secrets and sensitive inputs out of the job.
 
@@ -52,15 +54,15 @@ GroundTruth Lab is distributed under the [MIT license](https://github.com/alsrjs
 
 ## Try it offline
 
-Use Python 3.9 or later. Download `groundtruth_lab-0.3.1-py3-none-any.whl` and `SHA256SUMS` from the [GitHub release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.3.1) into an empty directory. After downloading, you can install and run the examples offline. The HTML and default terminal summaries are in Korean. The Markdown check is in English. Use `--format json` for English field names and machine-readable results.
+Use Python 3.9 or later. Download `groundtruth_lab-0.4.0-py3-none-any.whl` and `SHA256SUMS` from the [GitHub release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.4.0) into an empty directory. After downloading, you can install and run the examples offline. The HTML and default terminal summaries are in Korean. The Markdown check is in English. Use `--format json` for English field names and machine-readable results.
 
 On macOS, run these commands in the download directory. On Linux, replace `shasum -a 256 -c -` with `sha256sum -c -`. Stop if the checksum fails.
 
 ```sh
-grep -F '  groundtruth_lab-0.3.1-py3-none-any.whl' SHA256SUMS | shasum -a 256 -c -
+grep -F '  groundtruth_lab-0.4.0-py3-none-any.whl' SHA256SUMS | shasum -a 256 -c -
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --no-index --no-deps ./groundtruth_lab-0.3.1-py3-none-any.whl
+python -m pip install --no-index --no-deps ./groundtruth_lab-0.4.0-py3-none-any.whl
 groundtruth-lab --version
 groundtruth-lab compare --demo --format json --report first-comparison.html
 groundtruth-lab compare --demo --goal scores --format json
@@ -69,6 +71,64 @@ groundtruth-lab compare --demo --goal scores --format json
 If you have the source archive, make the virtual environment and run `python -m pip install .` from the directory containing `pyproject.toml`. The build may need network access. Run the installed command from a new working directory.
 
 A succeeds on one of four questions. B succeeds on two or three. **B wins on this sample even if the remaining question fails.** The default goal, `rank`, stops here. Set `--goal scores` to request the one judgment that would settle the scores. The next pair is question `room` and passage `c4`. A single incorrect judgment could change the conclusion.
+
+## Verify old grades before reuse
+
+When documents can change, use `snapshot` at judgment time and `audit` on the next comparison. `check` and `compare` still accept rank-only data and assume you checked the correspondence yourself. A new ranking by itself does not invalidate a judgment.
+
+```sh
+groundtruth-lab audit --demo --format markdown
+groundtruth-lab audit --demo reviewed --format markdown
+```
+
+The first example keeps 7 of 9 grades and exits 3. After two fictional passages are judged, the second exits 1 with a confirmed loss. Run the commands separately. See [the library walkthrough](https://github.com/alsrjs951/groundtruth-check/blob/v0.4.0/examples/audit/README.md) or copy the files with `groundtruth-lab audit --init-example trial`. From a source checkout you can replace `groundtruth-lab` with `python3 -B -m groundtruth`.
+
+### Record the original context
+
+Use UTF-8 JSONL. Each line contains one question with exactly these fields. Supply the passages in retrieval order for current runs. When recording a snapshot, include the union of all passages you graded, even those present on only one side.
+
+```json
+{"qid":"card","question":"What proof do I need?","query":"library card proof","passages":[{"sid":"proof","boundary":"handbook/card#paragraph-1","text":"Bring photo ID."}]}
+```
+
+- `question` is the original question. `query` is the exact evaluation query shared by the two runs. If there is no rewrite, repeat the question. A changed query between A and B needs a separate evaluation.
+- `boundary` is a stable, nonblank source and span marker such as a document key with a page and paragraph, independent of rank. Include any source version or segmentation detail that affects interpretation. Use the exact passage shown to the judge. The tool cannot detect an omitted change in context.
+- IDs are printable strings without outer whitespace. Use one row per question and no repeated passage ID in a ranking. A passage ID must represent one text and boundary everywhere in the current inputs. The tool checks even ranks below k. Use `[]` only for a query that genuinely returned no hits.
+- `--policy` identifies the grading rubric. Change it if the meaning of the grades changes. `--min-rel` is a separate threshold applied to those grades. Use nonnegative integer grades in qrels or `.jsonl`. Zero counts as judged. A missing grade or −1 stays unknown.
+
+After copying `trial`, run the following lines. Use fresh output paths each time.
+
+```sh
+groundtruth-lab snapshot --context trial/past.jsonl --qrels trial/past-grades.jsonl \
+  --policy direct-v1 --out trial/history.json
+groundtruth-lab audit --baseline trial/before.jsonl --candidate trial/after.jsonl \
+  --history trial/history.json --policy direct-v1 --k 2 --min-rel 2 \
+  --budget 1 --export trial/local --format json
+```
+
+Only use evidence that existed at grading time. If the original context is missing, replace `--history trial/history.json` with `--legacy-qrels trial/past-grades.jsonl` to measure overlap. Every matching grade stays `unverified`. Omitting both options starts with no grades. Do not attach old labels to new text to manufacture a snapshot.
+
+### Read the decision and the audit separately
+
+`audit` checks the current question sets, questions, queries and passage identities first. A conflict or malformed file exits 2 without a decision. For each pair in the top-k union it then checks the recorded policy, original question, evaluation query, boundary and text, in that order. The first difference is reported as `policy_changed`, `question_changed`, `query_changed`, `boundary_changed` or `text_changed`. Comparisons are exact, including spaces and Unicode composition. A new or split ID stays `missing`. No similarity match is attempted.
+
+A PASS means the total hit count cannot fall on this sample given the accepted grades. Some pairs may still be unknown. `audit.unresolved` counts all of them. `request_count` counts the next batch needed for the decision, capped by `--budget`. `audit.out_of_scope` counts prior grades outside the union. Use `--format markdown` for an aggregate CI summary. Keep `--export` for local text or JSON runs.
+
+The new directory contains `accepted.jsonl` with verified grades and `review.jsonl` with unresolved pairs, reasons and a one-based `request` order. A null order means the pair is outside this batch. Start with the numbered items. Add real grades to a copy of the accepted file, record the corresponding current context and rerun. Keep previous records for later runs. A small k may have excluded usable judgments.
+
+```python
+from groundtruth import audit, snapshot
+
+old = snapshot("trial/past.jsonl", "trial/past-grades.jsonl", policy="direct-v1")
+report = audit("trial/before.jsonl", "trial/after.jsonl", history=old,
+               policy="direct-v1", k=2, min_rel=2, budget=1)
+assert report.status == "REVIEW" and report.decision.delta_hits == (-1, 1)
+assert report.to_dict()["audit"]["reused"] == 7
+```
+
+The Python functions also accept iterables of context rows and nested grade mappings. `snapshot` returns bytes. Pass those bytes or a file path as `history`. `report.pairs` and `report.decision.next_reviews` contain local IDs. Use `report.to_dict()` for counts. Invalid input raises `ValueError`.
+
+Keep snapshots private. They contain numeric grades and SHA-256 fingerprints. Predictable values can be guessed. The checksum detects accidental changes. Anyone who can rewrite the file can recompute it. Verify the source, the original grading conditions and the quality of the judgments independently.
 
 ## Compare your own runs
 

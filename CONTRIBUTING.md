@@ -14,7 +14,7 @@ result = check(shared, shared, {}, k=1)
 assert result.status == "PASS" and result.delta_hits == (0, 0)
 ```
 
-Even with no judgments, both sides must agree. If your observation differs, provide a similarly small example. Avoid posting sensitive details in a public issue. Never attach a real qrels file, document, request list, session or screen recording.
+For identical passages, the two rankings above always tie. If old grades may be stale, include fictional contexts and the observed `audit` reason. If your observation differs, provide a similarly small example. Avoid posting sensitive details in a public issue. Never attach a real qrels file, document, request list, session or screen recording.
 
 ## Make a change
 
@@ -26,6 +26,7 @@ Even with no judgments, both sides must agree. If your observation differs, prov
 ```sh
 python3 -B -m unittest discover -s tests
 python3 -B -m groundtruth check --demo --format markdown
+python3 -B -m groundtruth audit --demo unchanged --format markdown
 python3 -B -m groundtruth compare --demo --require-decided
 ```
 

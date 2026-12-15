@@ -1,6 +1,10 @@
 # Changes
 
-## Unreleased
+## 0.4.0 · 2026-12-15
+
+- Save the original question, query, source span, passage text and grading policy as fingerprints alongside grades with `snapshot`. Keep the file local.
+- Run `audit` to reuse matching grades, leave unverified ones unknown and reject contradictory current inputs before comparing Success@k. Request a private review list or use aggregate output in CI.
+- Reproduce a false pass, a hold, a confirmed loss and conflicting current inputs with the [library walkthrough](examples/audit/README.md). Available in the wheel and the source release. Existing rank and review formats remain supported.
 
 - Try a [fictional library rerank](examples/rerank/README.md) with incomplete judgments, zero-filled grades and two reviewed passages. Includes English and Korean instructions and tests for stale IDs and the three decisions.
 
