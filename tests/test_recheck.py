@@ -59,6 +59,7 @@ class Recheck(unittest.TestCase):
         )
         self.assertEqual(old.result.status, "PASS")
         changed = self.play("2y")
+        self.assertIsNone(changed.result.budget_remaining)
         self.assertEqual(changed.events[0], old.events[0])
         self.assertEqual(changed.events[1][4:], [0, 2, "replace", "PASS", "REVIEW"])
         self.assertEqual(changed.result.next_reviews[0].sid, "hold-v2")
@@ -74,6 +75,38 @@ class Recheck(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), raw)
         for value in (b"proof", b"hold-v2", b"five days", b"library"):
             self.assertNotIn(value, raw)
+
+    def test_multiple_errors_can_mask_a_loss_or_cancel_each_other(self):
+        from groundtruth import snapshot
+
+        def rows(s):
+            return [
+                dict(
+                    qid="q",
+                    question="How long?",
+                    query="days",
+                    passages=[dict(sid=s, boundary=s, text=s)],
+                )
+            ]
+
+        a, b = rows("a"), rows("b")
+        both = rows("a")
+        both[0]["passages"].extend(b[0]["passages"])
+        self.inputs = dict(
+            baseline=a,
+            candidate=b,
+            policy="p",
+            min_rel=2,
+            k=1,
+            history=snapshot(both, {"q": {"a": 2, "b": 2}}, policy="p"),
+        )
+        self.assertEqual(self.play("", budget=0).result.status, "PASS")
+        partial = self.play("0y", budget=1)
+        self.assertEqual(partial.result.status, "FAIL")
+        restored = self.play("0y", mode="all")
+        self.assertEqual(restored.result.status, "PASS")
+        self.assertEqual((restored.corrected, restored.round), (2, 1))
+        self.assertEqual([text for _, text in self.shown], ["b", "a"])
 
     def test_decline_disagreement_pause_and_retry(self):
         self.play("0", None)
@@ -180,6 +213,7 @@ class Recheck(unittest.TestCase):
         self.assertIn("Previous", after)
         self.assertIn("PASS → REVIEW", after)
         self.assertNotIn("utility bill", output.getvalue())
+        self.assertIn("Other errors can remain", output.getvalue())
         for style in ("json", "markdown"):
             proc = subprocess.run(
                 [

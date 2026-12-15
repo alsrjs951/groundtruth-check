@@ -106,7 +106,9 @@ def _parse(command, argv):
             help="Minimum grade for success (default 1)",
         )
         parser.add_argument(
-            "--budget", type=int, help="Cap the next batch of review requests"
+            "--budget",
+            type=int,
+            help="Cap requests, or cap repeated judgments with --recheck",
         )
         parser.add_argument("--strategy", choices=("round", "short"), default="round")
         parser.add_argument(
@@ -334,6 +336,11 @@ def _session(args, inputs):
             print(
                 f"Rechecked / 재검수 {review.rechecked} · Disagreements / 불일치 {review.disagreements} · "
                 f"Corrected / 수정 {review.corrected} · Round / 회차 {review.round}"
+            )
+        if args.recheck and review.corrected:
+            print(
+                "Other errors can remain. Consider --recheck all. "
+                "남은 오류가 의심되면 전체를 다시 확인하세요."
             )
         if args.recheck and decision.status == "REVIEW":
             print(

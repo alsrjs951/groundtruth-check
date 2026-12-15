@@ -176,11 +176,12 @@ def _sensitivity_lines(result, markdown=False):
             "",
             "#### Judgment sensitivity",
             "",
-            f"Known pairs {analysis.known_pairs} · One edit reverses the decision for "
-            f"{len(analysis.reverse)} pairs and reopens review for {len(analysis.reopen)} pairs.",
+            "| Known pairs | Reverse with one edit | Reopen with one edit | Minimum edits for a possible opposite outcome |",
+            "| ---: | ---: | ---: | ---: |",
+            f"| {analysis.known_pairs} | {len(analysis.reverse)} | {len(analysis.reopen)} | {value} |",
             "",
-            f"Minimum edits for a possible opposite outcome: {value}. "
-            "Unknown grades may take either value. Sensitivity does not imply error.",
+            "An edit crosses the relevance threshold. Unknown grades may take either value. "
+            "An influential grade can be correct.",
         ]
     value = "불가능" if cost is None else f"{cost}건"
     return [

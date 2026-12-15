@@ -342,7 +342,11 @@ def run(
                 )
             if budget is not None:
                 budget -= 1
-    if not recheck:
+    if recheck:
+        # The cap applies to repeat judgments. There is no budget here for
+        # new pairs requested by an ordinary review after a correction.
+        review.result = replace(review.result, budget_remaining=None)
+    else:
         review.result = replace(
             review.result,
             budget_remaining=budget,
