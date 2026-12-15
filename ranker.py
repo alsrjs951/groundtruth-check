@@ -1,3 +1,4 @@
+# Preserve candidate IDs and rank by title overlap.
 """Fictional repair. Change USE_TITLE to True and run both checks again."""
 
 USE_TITLE = True
