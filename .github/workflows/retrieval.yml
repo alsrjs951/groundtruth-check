@@ -145,3 +145,24 @@ jobs:
           python -B -m groundtruth audit --demo fixed --protect-queries "$selection" \
             --format markdown >> "$GITHUB_STEP_SUMMARY"
           echo 'Fictional comparison · Overall PASS → protected FAIL → fixed PASS' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep one fictional candidate under both evaluations
+        shell: bash
+        run: |
+          set -euo pipefail
+          trial="$RUNNER_TEMP/compare-rules"
+          python -B -m groundtruth gate --init-example "$trial"
+          check_fictional_ranking() {
+            python -B -m groundtruth gate --base "$trial/base" \
+              --proposal "$trial/proposal" --format markdown >> "$GITHUB_STEP_SUMMARY"
+          }
+          cp "$trial/replacement.jsonl" "$trial/proposal/critical.jsonl"
+          code=0
+          check_fictional_ranking || code=$?
+          test "$code" -eq 1
+          cp "$trial/fixed.jsonl" "$trial/proposal/candidate.jsonl"
+          code=0
+          check_fictional_ranking || code=$?
+          test "$code" -eq 3
+          cp "$trial/base/critical.jsonl" "$trial/proposal/critical.jsonl"
+          check_fictional_ranking

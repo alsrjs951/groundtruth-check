@@ -17,7 +17,7 @@ def parse_args():
         prog="groundtruth-lab",
         description=__doc__,
         allow_abbrev=False,
-        epilog="판본 기록은 groundtruth-lab snapshot --help, 판정 재사용은 groundtruth-lab audit --help, 회귀 검사는 groundtruth-lab check --help, 표본 순위 비교는 groundtruth-lab compare --help, 질문별 예제는 groundtruth-lab --demo",
+        epilog="기준 고정 검사는 groundtruth-lab gate --help, 판본 기록은 groundtruth-lab snapshot --help, 판정 재사용은 groundtruth-lab audit --help, 회귀 검사는 groundtruth-lab check --help, 표본 순위 비교는 groundtruth-lab compare --help, 질문별 예제는 groundtruth-lab --demo",
     )
     parser.add_argument(
         "--version", action="version", version=f"groundtruth-lab {__version__}"
@@ -77,6 +77,10 @@ def main():
         from .audit_cli import audit_main
 
         return audit_main(sys.argv[1], sys.argv[2:])
+    if sys.argv[1:2] == ["gate"]:
+        from .gate_cli import gate_main
+
+        return gate_main(sys.argv[2:])
     if sys.argv[1:2] == ["check"]:
         from .check_cli import check_main
 
