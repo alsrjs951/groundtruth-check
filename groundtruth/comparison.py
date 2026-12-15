@@ -188,7 +188,18 @@ def compare(
     return state
 
 
-def _compare(baseline, candidate, judgments, *, k, min_rel, goal, order, collect):
+def _compare(
+    baseline,
+    candidate,
+    judgments,
+    *,
+    k,
+    min_rel,
+    goal,
+    order,
+    collect,
+    sensitivity_rows=None,
+):
     """회귀 검사에서만 순서와 비용 계산용 정보를 보관한다. 입력은 한 번 읽는다."""
     if type(k) is not int or k < 1 or type(min_rel) is not int or min_rel < 1:
         raise ValueError("k와 min_rel은 양의 정수여야 합니다.")
@@ -216,6 +227,8 @@ def _compare(baseline, candidate, judgments, *, k, min_rel, goal, order, collect
         known_count += len(known)
         missing += len(union) - len(known)
         a_span, b_span, delta = _bounds(set(a), set(b), known)
+        if sensitivity_rows is not None:
+            sensitivity_rows.append((qid, a, b, known, delta))
         for total, (low, high) in zip(totals, (a_span, b_span, delta)):
             total[0] += low
             total[1] += high

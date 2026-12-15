@@ -6,6 +6,7 @@ from typing import Optional
 
 from .case_comparison import case_inputs
 from .comparison import ReviewRequest, _compare
+from .sensitivity import Sensitivity, analyze
 from .session import answer_log, prepare
 
 
@@ -19,7 +20,7 @@ def _status(low, high):
 
 @dataclass(frozen=True)
 class Regression:
-    """식별자는 next_reviews로만 접근한다. to_dict()에는 집계만 넣는다."""
+    """검수 요청과 민감도 쌍에는 로컬 식별자가 있다. to_dict()에는 집계만 넣는다."""
 
     questions: int
     k: int
@@ -34,6 +35,7 @@ class Regression:
     budget_remaining: Optional[int]
     review_lower_bound: int
     next_reviews: tuple
+    sensitivity: Optional[Sensitivity] = None
 
     @property
     def status(self):
@@ -44,7 +46,7 @@ class Regression:
         return {"PASS": 0, "FAIL": 1, "REVIEW": 3}[self.status]
 
     def to_dict(self):
-        return {
+        result = {
             "status": self.status,
             "questions": self.questions,
             "k": self.k,
@@ -60,6 +62,9 @@ class Regression:
             "review_lower_bound": self.review_lower_bound,
             "request_count": len(self.next_reviews),
         }
+        if self.sensitivity is not None:
+            result["sensitivity"] = self.sensitivity.to_dict()
+        return result
 
 
 def _lower_bound(state, details):
@@ -84,12 +89,16 @@ def check(
     order="score",
     budget=None,
     strategy="round",
+    sensitivity=False,
 ):
     """다음 묶음에서 최대 budget건만 요청한다. 0건으로도 상태는 계산한다."""
     if budget is not None and (type(budget) is not int or budget < 0):
         raise ValueError("검수 예산은 0 이상의 정수여야 합니다.")
     if strategy not in ("round", "short"):
         raise ValueError("검수 순서는 round 또는 short입니다.")
+    if not isinstance(sensitivity, bool):
+        raise ValueError("sensitivity must be a boolean.")
+    rows = [] if sensitivity else None
     state, details = _compare(
         baseline,
         candidate,
@@ -99,6 +108,7 @@ def check(
         goal="rank",
         order=order,
         collect=True,
+        sensitivity_rows=rows,
     )
 
     def priority(request):
@@ -124,12 +134,15 @@ def check(
         budget_remaining=budget,
         review_lower_bound=_lower_bound(state, details),
         next_reviews=requests,
+        sensitivity=analyze(rows, state) if sensitivity else None,
     )
 
 
-def _check_sessions(sessions, budget, strategy):
+def _check_sessions(sessions, budget, strategy, sensitivity=False):
     a, b, judgments, k, counts, tasks = case_inputs(sessions)
-    result = check(a, b, judgments, k=k, budget=budget, strategy=strategy)
+    result = check(
+        a, b, judgments, k=k, budget=budget, strategy=strategy, sensitivity=sensitivity
+    )
     requests = []
     for request in result.next_reviews:
         task = tasks[request.qid]
@@ -139,15 +152,17 @@ def _check_sessions(sessions, budget, strategy):
     return replace(result, next_reviews=tuple(requests), reviewed=sum(counts.values()))
 
 
-def check_cases(cases, answers=None, *, budget=None, strategy="round"):
+def check_cases(
+    cases, answers=None, *, budget=None, strategy="round", sensitivity=False
+):
     """기존 질문·이력 파일을 수정하지 않고 회귀 여부를 확인한다."""
     sessions = prepare(Path(cases), Path(answers) if answers is not None else None)
-    return _check_sessions(sessions, budget, strategy)
+    return _check_sessions(sessions, budget, strategy, sensitivity)
 
 
-def review_regression(sessions, path, budget, strategy):
+def review_regression(sessions, path, budget, strategy, sensitivity=False):
     """한 건마다 재검사한다. 예산은 이번 실행에서 추가한 판정만 센다."""
-    result = _check_sessions(sessions, budget, strategy)
+    result = _check_sessions(sessions, budget, strategy, sensitivity)
     if not result.next_reviews:
         return result
     by_id = {case.review.result()["qid"]: case for case in sessions}
@@ -157,5 +172,5 @@ def review_regression(sessions, path, budget, strategy):
                 break
             if budget is not None:
                 budget -= 1
-            result = _check_sessions(sessions, budget, strategy)
+            result = _check_sessions(sessions, budget, strategy, sensitivity)
     return result

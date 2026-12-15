@@ -1,0 +1,22 @@
+---
+name: Reproduce a retrieval check
+about: Report a surprising result or a confusing step with made-up data. 가상 예제로 문제를 알려 주세요.
+title: ""
+---
+
+Please use invented questions, passages and IDs only. Leave out real text, labels, paths, logs, session files, screenshots and contact details.
+가상 질문·구절·ID만 써 주세요. 실제 원문·판정·경로·로그·검수 파일·화면·연락처는 올리지 마세요.
+
+**Environment / 실행 환경**
+
+Package version, Python version and OS. 패키지와 Python 버전, 운영체제.
+
+**Small example / 재현 방법**
+
+Which demo or fictional one-query example? Include k, threshold, flags and the sequence of fictional key presses if relevant.
+어떤 가상 예제를 썼나요? k, 성공 기준, 옵션과 실습 때 입력한 키를 알려 주세요.
+
+**Expected and observed / 기대와 실제 결과**
+
+What decision and exit code did you expect? What happened instead? For a guide issue, which step was unclear?
+예상한 판정과 종료 코드, 실제 결과 또는 안내에서 막힌 단계를 알려 주세요.

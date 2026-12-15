@@ -5,6 +5,7 @@ import json
 import os
 import sys
 from contextlib import suppress
+from dataclasses import replace
 from pathlib import Path
 
 from . import audit_session
@@ -105,11 +106,31 @@ def _parse(command, argv):
             help="Minimum grade for success (default 1)",
         )
         parser.add_argument(
-            "--budget", type=int, help="Cap the next batch of review requests"
+            "--budget",
+            type=int,
+            help="Cap requests, or cap repeated judgments with --recheck",
         )
         parser.add_argument("--strategy", choices=("round", "short"), default="round")
         parser.add_argument(
             "--format", choices=("text", "markdown", "json"), default="text"
+        )
+        parser.add_argument(
+            "--recheck",
+            nargs="?",
+            const="sensitive",
+            choices=("sensitive", "all"),
+            help="Blindly grade influential or all known pairs in this session. Requires --interactive",
+        )
+        parser.add_argument(
+            "--recheck-round",
+            type=int,
+            metavar="N",
+            help="Resume the current round (default) or begin the next numbered round",
+        )
+        parser.add_argument(
+            "--sensitivity",
+            action="store_true",
+            help="Count grade changes that could reverse or reopen the decision",
         )
         parser.add_argument(
             "--session",
@@ -151,10 +172,17 @@ def _parse(command, argv):
             "--budget",
             "--session",
             "--interactive",
+            "--recheck",
+            "--recheck-round",
+            "--sensitivity",
         }:
             parser.error("Use the bundled runs, judgments and settings together")
     elif None in (args.policy, args.candidate, args.k):
         parser.error("Missing files or options")
+    if (args.recheck and not args.interactive) or (
+        args.recheck_round is not None and not args.recheck
+    ):
+        parser.exit(2, "ERROR · Use --recheck with --interactive and --session DIR.\n")
     if args.interactive and (not args.session or args.format != "text"):
         parser.error("Interactive review requires a text session")
     if args.session and (
@@ -273,21 +301,59 @@ def _session(args, inputs):
         args.session,
         args.budget,
         audit_session.prompt if args.interactive else None,
+        recheck=args.recheck,
+        number=args.recheck_round,
     )
     decision = review.result
-    reused = review.initial.to_dict()["audit"]["reused"]
-    added = len(review.events)
-    if args.format == "json":
-        print(
-            json.dumps(
-                dict(decision.to_dict(), session=dict(reused=reused, saved=added))
-            )
+    if args.sensitivity:
+        decision = replace(
+            decision, sensitivity=review.calculate(sensitivity=True).sensitivity
         )
+    reused = review.initial.to_dict()["audit"]["reused"]
+    counts = dict(reused=reused, saved=review.saved)
+    if review.rechecked:
+        counts.update(
+            rechecked=review.rechecked,
+            disagreements=review.disagreements,
+            corrected=review.corrected,
+            round=review.round,
+        )
+    if args.format == "json":
+        print(json.dumps(dict(decision.to_dict(), session=counts)))
     elif args.format == "markdown":
-        print(_markdown(decision), f"\nReused {reused} · Saved {added}", sep="\n")
+        print(
+            _markdown(decision), f"\nReused {reused} · Saved {review.saved}", sep="\n"
+        )
+        if review.rechecked:
+            print(
+                f"Rechecked {review.rechecked} · Disagreements {review.disagreements} · "
+                f"Corrected {review.corrected} · Round {review.round}"
+            )
     else:
         print(_summary(decision))
-        print(f"Reused / 재사용 {reused} · Saved / 저장 {added}")
+        print(f"Reused / 재사용 {reused} · Saved / 저장 {review.saved}")
+        if review.rechecked or args.recheck:
+            print(
+                f"Rechecked / 재검수 {review.rechecked} · Disagreements / 불일치 {review.disagreements} · "
+                f"Corrected / 수정 {review.corrected} · Round / 회차 {review.round}"
+            )
+        if args.recheck and review.corrected:
+            print(
+                "Other errors can remain. Consider --recheck all. "
+                "남은 오류가 의심되면 전체를 다시 확인하세요."
+            )
+        if args.recheck and decision.status == "REVIEW":
+            print(
+                "Resume without --recheck to judge missing pairs. 미판정은 일반 검수로 이어 가세요."
+            )
+        elif (
+            args.recheck
+            and review.next_recheck(
+                args.recheck, args.recheck_round or review.round or 1
+            )
+            is None
+        ):
+            print("No more pairs in this round. 이번 회차의 재검수 대상이 없습니다.")
     return decision.exit_code
 
 
@@ -322,7 +388,12 @@ def audit_main(command, argv):
         )
         if args.session:
             return _session(args, inputs)
-        result = audit(**inputs, budget=args.budget, strategy=args.strategy)
+        result = audit(
+            **inputs,
+            budget=args.budget,
+            strategy=args.strategy,
+            sensitivity=args.sensitivity,
+        )
         if args.export:
             _export(args.export, result)
         print(_format(result, args.format))

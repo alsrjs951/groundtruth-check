@@ -36,7 +36,7 @@ jobs:
             --baseline "$RUNNER_TEMP/trial/baseline.jsonl" \
             --candidate "$RUNNER_TEMP/trial/improved.jsonl" \
             --qrels "$RUNNER_TEMP/trial/known.jsonl" --k 1 \
-            --format markdown >> "$GITHUB_STEP_SUMMARY"
+            --sensitivity --format markdown >> "$GITHUB_STEP_SUMMARY"
       - name: Reproduce a stale grade with fictional data
         shell: bash
         run: |
@@ -48,10 +48,10 @@ jobs:
           code=0
           python -B -m groundtruth audit --baseline "$sample/before.jsonl" \
             --candidate "$sample/after.jsonl" --policy direct-v1 --k 2 --min-rel 2 \
-            --history "$sample/history.json" --format markdown >> "$GITHUB_STEP_SUMMARY" || code=$?
+            --history "$sample/history.json" --sensitivity --format markdown >> "$GITHUB_STEP_SUMMARY" || code=$?
           test "$code" -eq 3
       - name: Verify an unchanged run passes
-        run: python -B -m groundtruth audit --demo unchanged --format markdown >> "$GITHUB_STEP_SUMMARY"
+        run: python -B -m groundtruth audit --demo unchanged --sensitivity --format markdown >> "$GITHUB_STEP_SUMMARY"
       - name: Check both decisions after fictional local grades
         shell: bash
         run: |
@@ -73,6 +73,37 @@ jobs:
                   assert len(last.events) == (2 if expected else 1)
           PY
           code=0
-          python -B -m groundtruth audit --demo reviewed --format markdown >> "$GITHUB_STEP_SUMMARY" || code=$?
+          python -B -m groundtruth audit --demo reviewed --sensitivity --format markdown >> "$GITHUB_STEP_SUMMARY" || code=$?
           test "$code" -eq 1
           echo "Fictional review · 3 paths checked · 1 resumed loss · 2 early passes" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Recheck a fictional grade and verify the aggregate
+        shell: bash
+        run: |
+          python -B - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from groundtruth.audit_cli import _demo
+          from groundtruth.audit_session import run
+
+          with TemporaryDirectory() as root:
+              folder = Path(root) / "session"
+              def play(grade, **opts):
+                  return run(_demo("stale"), "round", folder, 1, lambda *_: grade, **opts)
+              first = play("0")
+              edited = play("2", recheck="sensitive", resolve=lambda *_: "y")
+              final = play("2")
+              assert [r.result.exit_code for r in (first, edited, final)] == [0, 3, 1]
+              assert (final.saved, final.rechecked, final.corrected) == (2, 1, 1)
+              assert final.calculate(sensitivity=True).sensitivity.to_dict() == dict(
+                  pending=False, known_pairs=9, minimum_changes=1, reverse=6, reopen=0
+              )
+          PY
+          echo 'Fictional correction · PASS → REVIEW → FAIL · 1 correction · 1 new judgment' >> "$GITHUB_STEP_SUMMARY"
+      - name: Convert fictional RAG results and check the same top two
+        shell: bash
+        run: |
+          python -B -m examples.rag.convert examples/rag/results.json "$RUNNER_TEMP/rag"
+          python -B -m groundtruth audit --baseline "$RUNNER_TEMP/rag/before.jsonl" \
+            --candidate "$RUNNER_TEMP/rag/after.jsonl" --k 2 --policy direct-v1 --min-rel 2 \
+            --sensitivity --format markdown >> "$GITHUB_STEP_SUMMARY"

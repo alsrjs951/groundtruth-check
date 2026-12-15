@@ -13,6 +13,26 @@ git clone https://github.com/alsrjs951/groundtruth-check.git
 cd groundtruth-check
 ```
 
+## Could one wrong grade change the decision?
+
+In the library example, enter a mistaken `0` for a passage that answers the question. The change passes. You can now check the grade again without editing a file. On macOS or Linux, use a new private folder and run these commands **one at a time**.
+
+```sh
+python3 -B -m groundtruth audit --demo --session "$HOME/library-fix" --interactive --sensitivity
+python3 -B -m groundtruth audit --demo --session "$HOME/library-fix" --interactive --recheck --budget 1
+python3 -B -m groundtruth audit --demo --session "$HOME/library-fix" --interactive --sensitivity
+```
+
+| Step | What to enter | What changes |
+| --- | --- | --- |
+| 1. Make the mistake | `0` | PASS. Four grades could reopen the decision. |
+| 2. Read the card requirements again | `2`, then `y` to replace | REVIEW. The original grade is preserved in the session. |
+| 3. Check the pickup deadline | `2` | FAIL. Two successful queries fall to one. |
+
+For a read-only example on any platform, run `python3 -B -m groundtruth audit --demo reviewed --sensitivity --format markdown` (expected exit 1). Six of nine grades could individually turn the loss into a pass. This tells you which grades matter, even when all nine are correct.
+
+[Five-minute correction](examples/audit/README.md#correct-a-grade-in-five-minutes) · [Bring your RAG results](examples/rag/README.md) · [Copy a PR check](examples/rag/README.md#copy-a-pr-check) · [5분 재검수 실습](examples/audit/README.md#5분-재검수-실습) · [내 RAG에 적용](examples/rag/README.md#내-rag-검색-결과로-실습하기)
+
 ## Did a passage change under the same ID?
 
 A library replaced its opening hours with instructions for getting a card. Keeping the old grade of 0 makes a losing search change pass. Try this from the source directory. The command intentionally exits 3.
@@ -96,7 +116,7 @@ Save the old and new rankings for the same questions, then supply a partial judg
 
 ```sh
 groundtruth-lab check --baseline before.jsonl --candidate after.jsonl \
-  --qrels judgments.jsonl --k 5 --min-rel 2 --format markdown
+  --qrels judgments.jsonl --k 5 --min-rel 2 --sensitivity --format markdown
 ```
 
 The check passes if every way to fill the missing judgments preserves or increases the total hit count. It fails if every completion reduces it. Otherwise, it returns REVIEW. The [test suite](tests/test_regression.py) fills in every possible answer on small examples and checks both ends of the reported range.
@@ -115,12 +135,12 @@ Keep the queries, passage boundaries, document versions and labeling policy fixe
 
 ## Install and contribute
 
-For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.5.0) includes the wheel, source archive and checksums.
+For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.6.0) includes the wheel, source archive and checksums.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.5.0/groundtruth_lab-0.5.0-py3-none-any.whl
+python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.6.0/groundtruth_lab-0.6.0-py3-none-any.whl
 groundtruth-lab check --demo --format markdown
 ```
 
