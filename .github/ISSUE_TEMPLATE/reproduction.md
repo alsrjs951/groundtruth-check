@@ -4,8 +4,8 @@ about: Report a surprising result or a confusing step with made-up data. 가상 
 title: ""
 ---
 
-Please use invented questions, passages and IDs only. Leave out real text, labels, paths, logs, session files, screenshots and contact details.
-가상 질문·구절·ID만 써 주세요. 실제 원문·판정·경로·로그·검수 파일·화면·연락처는 올리지 마세요.
+Please use invented questions, passages and IDs only. Leave out real text, labels, paths, logs, session files, screenshots, protected query lists and contact details.
+가상 질문·구절·ID만 써 주세요. 실제 원문·판정·경로·로그·검수 파일·화면·지정 목록·연락처는 올리지 마세요.
 
 **Environment / 실행 환경**
 
@@ -25,3 +25,5 @@ What decision and exit code did you expect? What happened instead? For a guide i
 
 With fictional inputs only, what changed between runs? How many grades were saved and reused? Leave out snapshots and individual judgments.
 가상 예제에서 무엇을 바꿨나요? 저장 수와 재사용 수만 적고 스냅샷과 개별 등급을 올리지 마세요.
+
+If using query protection, include the overall and protected statuses and counts from a fictional example. 질문을 지정했다면 가상 예제의 전체·지정 판정과 집계도 적어 주세요.

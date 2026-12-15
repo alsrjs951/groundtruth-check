@@ -1,5 +1,11 @@
 # Changes
 
+## 0.8.0 · 2026-12-15
+
+- Add `--protect-queries FILE` to `check` and `audit` and `protected_queries` to the Python API. A protected query losing its last qualifying hit fails the comparison even when total hits rise. Missing protected IDs are input errors.
+- Review possible protected losses locally. Reuse verified grades in a new comparison and resume a session only with the same protected set. Sensitivity, corrections and the minimum additional review count follow the combined decision.
+- Try [a hidden loss and its fix](examples/audit/README.md#protect-the-pickup-deadline-in-five-minutes), [한국어 실습](examples/audit/README.md#5분-실습으로-수령-기한-지키기) and a [RAG example](examples/rag/README.md#protect-a-rag-query). Without protection the previous decisions, JSON fields and exit codes are unchanged.
+
 ## 0.7.0 · 2026-12-15
 
 - Save a verified local session with `audit --session DIR --save-snapshot NEW_FILE` on macOS or Linux. Use `--history NEW_FILE` on the next comparison. Existing v0.5.0 and v0.6.0 sessions stay readable.

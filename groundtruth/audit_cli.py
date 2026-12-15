@@ -11,6 +11,7 @@ from pathlib import Path
 from . import audit_session
 from .check_cli import _markdown, _summary
 from .cli_files import example_dir
+from .protection import ProtectionError, read_protected
 from .provenance import AuditError, audit, snapshot
 
 _INPUTS = "For files, supply --baseline, --candidate, --policy and --k."
@@ -20,6 +21,8 @@ _EXAMPLE_FILES = (
     "before.jsonl",
     "after.jsonl",
     "reranked.jsonl",
+    "fixed.jsonl",
+    "critical.jsonl",
     "reviewed.jsonl",
     "README.md",
 )
@@ -78,7 +81,7 @@ def _parse(command, argv):
             "--demo",
             nargs="?",
             const="stale",
-            choices=("stale", "reviewed", "unchanged", "conflict"),
+            choices=("stale", "reviewed", "unchanged", "conflict", "reranked", "fixed"),
             help="Run the fictional library example",
         )
         source.add_argument(
@@ -110,6 +113,12 @@ def _parse(command, argv):
             "--budget",
             type=int,
             help="Cap requests, or cap repeated judgments with --recheck",
+        )
+        parser.add_argument(
+            "--protect-queries",
+            type=Path,
+            metavar="FILE",
+            help="Require no lost hit for each listed query (one qid per JSONL object)",
         )
         parser.add_argument("--strategy", choices=("round", "short"), default="round")
         parser.add_argument(
@@ -183,6 +192,7 @@ def _parse(command, argv):
             "--recheck",
             "--recheck-round",
             "--sensitivity",
+            "--protect-queries",
         }:
             parser.error("Use the bundled runs, judgments and settings together")
     elif None in (args.policy, args.candidate, args.k):
@@ -296,7 +306,9 @@ def _demo(name):
     before = folder.joinpath("before.jsonl")
     after = folder.joinpath("after.jsonl")
     policy = "direct-v1"
-    if name in ("reviewed", "unchanged"):
+    if name in ("reranked", "fixed"):
+        after = folder.joinpath(name + ".jsonl")
+    if name in ("reviewed", "unchanged", "reranked", "fixed"):
         history = snapshot(before, folder.joinpath("reviewed.jsonl"), policy=policy)
     else:
         history = snapshot(past, folder.joinpath("past-grades.jsonl"), policy=policy)
@@ -416,6 +428,8 @@ def audit_main(command, argv):
                 min_rel=1 if args.min_rel is None else args.min_rel,
             )
         )
+        if args.protect_queries is not None:
+            inputs["protected_queries"] = read_protected(args.protect_queries)
         if args.session:
             return _session(args, inputs)
         result = audit(
@@ -431,7 +445,7 @@ def audit_main(command, argv):
     except KeyboardInterrupt:
         print("Stopped. Reopen the session to check saved progress.", file=sys.stderr)
         return 3
-    except AuditError as exc:
+    except (AuditError, ProtectionError) as exc:
         print(f"ERROR · {exc} No decision.", file=sys.stderr)
     except OSError:
         if getattr(args, "session", None):

@@ -16,6 +16,8 @@ assert result.status == "PASS" and result.delta_hits == (0, 0)
 
 For identical passages, the two rankings above always tie. If old grades may be stale, include fictional contexts and the observed `audit` reason. If your observation differs, provide a similarly small example. Avoid posting sensitive details in a public issue. Never attach a real qrels file, document, request list, session or screen recording.
 
+If the total and the protected result differ, report both statuses, the counts and the final exit code. Use `audit --demo reranked` with a fictional list to illustrate the issue. Never upload the original list.
+
 ## Make a change
 
 1. State the decision that should change. Add a small failing test using fictional inputs. For a bounds change, enumerate all labels in a tiny case and check the minimum and maximum difference.

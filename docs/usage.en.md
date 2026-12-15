@@ -1,4 +1,4 @@
-# GroundTruth Lab 0.7.0
+# GroundTruth Lab 0.8.0
 
 **Did the new search return an answer for fewer queries?** Check two rankings on the same queries, even if some passages still need judgments. Python 3.9 or newer is the only runtime requirement.
 
@@ -23,7 +23,7 @@ With an installed copy, use `groundtruth-lab check --demo --format markdown`. Fo
 | `pending` | Drop “restore” | 1 to 2 | −1 to 0 | REVIEW 3 |
 | `reviewed` | Same ranking, one more judgment | 2 | 0 | PASS 0 |
 
-Invalid input exits with 2. A tie passes. A drop under every possible completion fails. If both a drop and a tie or gain remain possible, the decision is REVIEW. An aggregate pass can hide losses on individual queries. Check critical cases separately.
+Invalid input exits with 2. By default a tie passes. A drop under every possible completion fails. If both a drop and a tie or gain remain possible, the decision is REVIEW. An aggregate pass can hide losses on individual queries. [Protect critical queries](#protect-critical-queries) to check them in the same run.
 
 ### Resolve REVIEW with one judgment
 
@@ -37,7 +37,7 @@ groundtruth-lab check --baseline trial/baseline.jsonl --candidate trial/pending.
 
 1. The second command reports `delta_hits` of `[-1, 0]`. Its new local file contains `{"qid":"recover","sid":"d1"}`. Keep even these IDs private.
 2. For “restore snapshot”, the first article tells you to open History, select the saved version and click Restore. The article answers the question. We put that fictional judgment of 1 in `reviewed.jsonl`. The third command returns PASS with `[0, 0]` on exactly the same rankings.
-3. Substitute your own runs, keep a copy of the original judgments and add only labels you have verified. Check the query IDs against your intended list too. If both runs omit the same query the tool cannot detect it. Leave the decision open if you cannot verify the next passage.
+3. Substitute your own runs, keep a copy of the original judgments and add only labels you have verified. Check the query IDs against your intended list too. The tool detects a query omitted from both runs only when you list it in `--protect-queries`. Leave the decision open if you cannot verify the next passage.
 
 ### Plan a small review
 
@@ -52,17 +52,54 @@ Use `check` to detect a drop. Use `compare --require-decided` to settle a rankin
 
 GroundTruth Lab is distributed under the [MIT license](https://github.com/alsrjs951/groundtruth-check/blob/main/LICENSE). Use data you have permission to process.
 
+## Protect critical queries
+
+Choose a few queries whose previous success must survive the change. For a library these might include the pickup deadline and the documents needed for a new card. Write one exact ID per line in `critical.jsonl` before comparing. Start with the [five-minute library example](https://github.com/alsrjs951/groundtruth-check/blob/v0.8.0/examples/audit/README.md#protect-the-pickup-deadline-in-five-minutes).
+
+```jsonl
+{"qid":"pickup"}
+{"qid":"card"}
+```
+
+Add `--protect-queries critical.jsonl` to `check` or `audit`. Both still check the total number of successful queries. A protected loss means the baseline had at least one qualifying top-k result and the candidate has none. Two misses are a tie. A lower rank within the cutoff can still pass. Changes outside the list affect the total only. The option does not apply to `compare`.
+
+| Result | What it means |
+| --- | --- |
+| PASS (0) | Every way of filling the missing grades preserves the total and every protected hit. |
+| FAIL (1) | The total must drop or at least one protected loss is certain. |
+| ERROR (2) | Invalid input. Check for missing IDs, including queries absent from both runs. |
+| REVIEW (3) | Both passing and failing remain possible. The next request prioritizes a potential protected loss. |
+
+The list must be nonempty UTF-8 JSONL with only a `qid` string in each object. No duplicate IDs, duplicate keys or blank lines. IDs must match both inputs exactly. A question omitted from both runs and the list remains invisible. Keep a trusted copy of the policy, query list and baseline. Review changes to these separately.
+
+In JSON, `status` is the final decision. `protection.overall` describes the total and `protection.status` the selected queries. `queries`, `confirmed_losses` and `unresolved` inside `protection` count selected queries, certain losses and other queries still at risk. `delta_hits` always refers to the entire sample. `--sensitivity`, `--recheck` and the best-case review count use the combined decision. A review budget of zero still reports the status. When preserving the protected hits alone would guarantee the total, only those at risk need review.
+
+An audit session fixes the membership of the list. Reordering is fine. Keep the option on every resume, correction and snapshot save. To change the selection, open a fresh comparison with the saved grades. A selection never changes the validity of a grade. A verified grade can still be wrong. Keep real lists, requests and snapshots private. Even a count can reveal a result for a small group.
+
+Pass `protected_queries` as a nonempty list, tuple, set or frozenset of strings to `check`, `check_cases` or `audit`. Omit it to keep the default. In Python use `result.protection` or `audit_result.decision.protection` for the counts.
+
+```python
+from groundtruth import check
+
+a = {"pickup": ["deadline"], "renew": []}
+b = {"pickup": [], "renew": ["limit"]}
+known = {"pickup": {"deadline": 2}, "renew": {"limit": 2}}
+result = check(a, b, known, k=1, min_rel=2, protected_queries=["pickup"])
+assert result.protection.overall == "PASS"
+assert result.status == "FAIL" and result.protection.confirmed_losses == 1
+```
+
 ## Try it offline
 
-Use Python 3.9 or later. Download `groundtruth_lab-0.7.0-py3-none-any.whl` and `SHA256SUMS` from the [GitHub release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.7.0) into an empty directory. After downloading, you can install and run the examples offline. The HTML and default terminal summaries are in Korean. The Markdown check is in English. Use `--format json` for English field names and machine-readable results.
+Use Python 3.9 or later. Download `groundtruth_lab-0.8.0-py3-none-any.whl` and `SHA256SUMS` from the [GitHub release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.8.0) into an empty directory. After downloading, you can install and run the examples offline. The HTML and default terminal summaries are in Korean. The Markdown check is in English. Use `--format json` for English field names and machine-readable results.
 
 On macOS, run these commands in the download directory. On Linux, replace `shasum -a 256 -c -` with `sha256sum -c -`. Stop if the checksum fails.
 
 ```sh
-grep -F '  groundtruth_lab-0.7.0-py3-none-any.whl' SHA256SUMS | shasum -a 256 -c -
+grep -F '  groundtruth_lab-0.8.0-py3-none-any.whl' SHA256SUMS | shasum -a 256 -c -
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --no-index --no-deps ./groundtruth_lab-0.7.0-py3-none-any.whl
+python -m pip install --no-index --no-deps ./groundtruth_lab-0.8.0-py3-none-any.whl
 groundtruth-lab --version
 groundtruth-lab compare --demo --format json --report first-comparison.html
 groundtruth-lab compare --demo --goal scores --format json
@@ -81,7 +118,7 @@ groundtruth-lab audit --demo --format markdown
 groundtruth-lab audit --demo reviewed --format markdown
 ```
 
-The first example keeps 7 of 9 grades and exits 3. After two fictional passages are judged, the second exits 1 with a confirmed loss. Run the commands separately. See [the library walkthrough](https://github.com/alsrjs951/groundtruth-check/blob/v0.7.0/examples/audit/README.md) or copy the files with `groundtruth-lab audit --init-example trial`. From a source checkout you can replace `groundtruth-lab` with `python3 -B -m groundtruth`.
+The first example keeps 7 of 9 grades and exits 3. After two fictional passages are judged, the second exits 1 with a confirmed loss. Run the commands separately. See [the library walkthrough](https://github.com/alsrjs951/groundtruth-check/blob/v0.8.0/examples/audit/README.md) or copy the files with `groundtruth-lab audit --init-example trial`. From a source checkout you can replace `groundtruth-lab` with `python3 -B -m groundtruth`.
 
 ### Record the original context
 
@@ -110,7 +147,7 @@ Only use evidence that existed at grading time. If the original context is missi
 
 ### Finish a review locally
 
-Use a private terminal on macOS or Linux. Try the [five-minute walkthrough](https://github.com/alsrjs951/groundtruth-check/blob/v0.7.0/examples/audit/README.md#five-minute-review) first. To use your own RAG results, export one row per question in the format above, in retrieval order before and after your change. Include the text seen by the judge. Keep the same question set, corpus revision and passage boundaries. Use the original snapshot only if you have it. Otherwise omit `--history`.
+Use a private terminal on macOS or Linux. Try the [five-minute walkthrough](https://github.com/alsrjs951/groundtruth-check/blob/v0.8.0/examples/audit/README.md#five-minute-review) first. To use your own RAG results, export one row per question in the format above, in retrieval order before and after your change. Include the text seen by the judge. Keep the same question set, corpus revision and passage boundaries. Use the original snapshot only if you have it. Otherwise omit `--history`.
 
 Starting with the files from the previous example, run this in a terminal. Choose a new directory outside your checkout for each comparison. Its parent must already exist.
 
@@ -128,7 +165,7 @@ groundtruth-lab audit --baseline trial/before.jsonl --candidate trial/after.json
 
 ### Save grades for the next change
 
-Use the [two-change tutorial](https://github.com/alsrjs951/groundtruth-check/blob/v0.7.0/examples/audit/README.md#reuse-a-review-in-five-minutes) or continue with the local review above. Run each command separately. Save with the same original files, policy, strategy, history and settings used to start that session.
+Use the [two-change tutorial](https://github.com/alsrjs951/groundtruth-check/blob/v0.8.0/examples/audit/README.md#reuse-a-review-in-five-minutes) or continue with the local review above. Run each command separately. Save with the same original files, policy, strategy, history and settings used to start that session.
 
 ```sh
 groundtruth-lab audit --baseline trial/before.jsonl --candidate trial/after.jsonl \
@@ -147,7 +184,7 @@ The first command locks the existing session and replays its decisions. It saves
 
 ### Recheck a grade
 
-Use the [five-minute correction](https://github.com/alsrjs951/groundtruth-check/blob/v0.7.0/examples/audit/README.md#correct-a-grade-in-five-minutes) or [convert your own ranked chunks](https://github.com/alsrjs951/groundtruth-check/blob/v0.7.0/examples/rag/README.md). For a quick read-only example, run the following line. The example exits 1.
+Use the [five-minute correction](https://github.com/alsrjs951/groundtruth-check/blob/v0.8.0/examples/audit/README.md#correct-a-grade-in-five-minutes) or [convert your own ranked chunks](https://github.com/alsrjs951/groundtruth-check/blob/v0.8.0/examples/rag/README.md). For a quick read-only example, run the following line. The example exits 1.
 
 ```sh
 groundtruth-lab audit --demo reviewed --sensitivity --format markdown
@@ -167,15 +204,15 @@ In Python, pass `sensitivity=True` to `check`, `check_cases` or `audit`. Read `r
 - To recheck, repeat the interactive audit with the same inputs and session, adding `--recheck --budget 3`. The budget limits repeat judgments in this run. `--recheck` selects decision reversals first, then reopening cases. Within a group it uses ascending question and passage IDs. Selection ends on REVIEW or when no more eligible grades remain.
 - For a disagreement, choose `y` to replace or `n` to keep the old grade. Use `?` or `q` to pause before saving the pair. A replacement recomputes the decision and queue. If REVIEW returns, remove `--recheck` and `--recheck-round` to grade missing passages.
 - Use `--recheck all` to revisit all known in-scope grades, even during REVIEW. Both modes skip pairs already seen in this round. Repeating the command resumes the current round. To start another, supply the next number, for example `--recheck all --recheck-round 2`. A round starts with its first saved recheck.
-- Keep the session private. It records the previous grade, new grade, choice and decisions before and after each recheck. The original snapshot stays unchanged. Version 0.7.0 can open progress from 0.5.0 and 0.6.0. Recheck events require 0.6.0 or later. Saving a session snapshot requires 0.7.0 or later.
+- Keep the session private. It records the previous grade, new grade, choice and decisions before and after each recheck. The original snapshot stays unchanged. Version 0.8.0 can open sessions from 0.5.0 through 0.7.0 without query protection. Recheck events require 0.6.0 or later. Saving a session snapshot requires 0.7.0 or later.
 
 **An influential grade can be correct.** Several errors can cancel each other out. If both searches missed an answer but were mistakenly graded as hits, a tie still passes. Correcting just B would produce a false loss. Review all known pairs when you suspect multiple errors. No procedure here measures a person's accuracy.
 
 ### Check a pull request
 
-[Copy a complete PR workflow for rank files](https://github.com/alsrjs951/groundtruth-check/blob/v0.7.0/examples/rag/README.md#copy-a-pr-check) or adapt the audit step below.
+[Copy a complete PR workflow for rank files](https://github.com/alsrjs951/groundtruth-check/blob/v0.8.0/examples/rag/README.md#copy-a-pr-check) or adapt the audit step below.
 
-Use only approved fictional fixtures in a job with the CLI installed. Never upload a local session. This step sends counts to the job summary and allows only PASS (0). A drop (1), bad input (2) or pending review (3) blocks the step. The [example workflow](https://github.com/alsrjs951/groundtruth-check/blob/v0.7.0/.github/workflows/retrieval.yml) also tests expected nonzero results separately.
+Use only approved fictional fixtures in a job with the CLI installed. Never upload a local session. This step sends counts to the job summary and allows only PASS (0). A drop (1), bad input (2) or pending review (3) blocks the step. The [example workflow](https://github.com/alsrjs951/groundtruth-check/blob/v0.8.0/.github/workflows/retrieval.yml) also tests expected nonzero results separately.
 
 ```yaml
 - name: Check retrieval

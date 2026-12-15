@@ -9,7 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from examples.rag.convert import convert, write
-from groundtruth import audit
+from groundtruth import audit, snapshot
 from groundtruth.audit_session import run
 
 FIXTURE = Path("examples/rag/results.json")
@@ -21,6 +21,23 @@ class AdapterTests(unittest.TestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
+
+    def test_protected_loan_period(self):
+        source = FIXTURE.parent
+        a, b = convert(json.loads((source / "two-queries.json").read_bytes()))
+        history = snapshot(a, source / "grades.jsonl", policy="direct-v1")
+        opts = dict(k=1, min_rel=2, history=history, policy="direct-v1")
+        plain = audit(a, b, **opts)
+        ids = [
+            json.loads(line)["qid"]
+            for line in (source / "critical.jsonl").read_bytes().splitlines()
+        ]
+        protected = audit(a, b, **opts, protected_queries=ids)
+        self.assertEqual(plain.status, "PASS")
+        self.assertEqual(protected.status, "FAIL")
+        self.assertEqual(plain.decision.delta_hits, (0, 0))
+        self.assertEqual(protected.to_dict()["audit"]["reused"], 4)
+        self.assertNotIn("laptop", json.dumps(protected.to_dict()))
 
     def test_order_and_metadata(self):
         self.rows[0]["before"][1].update(score=5, debug="unneeded")

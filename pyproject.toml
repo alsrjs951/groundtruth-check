@@ -42,6 +42,7 @@ only-include = [
   "groundtruth/regression.py",
   "groundtruth/sensitivity.py",
   "groundtruth/provenance.py",
+  "groundtruth/protection.py",
   "groundtruth/demo_search.py",
   "groundtruth/formats.py",
   "groundtruth/case_comparison.py",
@@ -58,6 +59,8 @@ only-include = [
 ]
 
 [tool.hatch.build.targets.wheel.force-include]
+"examples/audit/critical.jsonl" = "groundtruth/data/audit/critical.jsonl"
+"examples/audit/fixed.jsonl" = "groundtruth/data/audit/fixed.jsonl"
 "examples/audit/past.jsonl" = "groundtruth/data/audit/past.jsonl"
 "examples/audit/past-grades.jsonl" = "groundtruth/data/audit/past-grades.jsonl"
 "examples/audit/before.jsonl" = "groundtruth/data/audit/before.jsonl"
@@ -86,6 +89,9 @@ only-include = [
   "examples/rag/convert.py",
   "examples/rag/results.json",
   "examples/rag/next.json",
+  "examples/rag/critical.jsonl",
+  "examples/rag/grades.jsonl",
+  "examples/rag/two-queries.json",
   "examples/rag/retrieval.yml",
   "tests/test_rag.py",
   "CHANGELOG.md",
@@ -101,6 +107,7 @@ only-include = [
   "groundtruth/regression.py",
   "groundtruth/sensitivity.py",
   "groundtruth/provenance.py",
+  "groundtruth/protection.py",
   "groundtruth/demo_search.py",
   "groundtruth/formats.py",
   "groundtruth/case_comparison.py",
@@ -121,6 +128,8 @@ only-include = [
   "examples/audit/before.jsonl",
   "examples/audit/after.jsonl",
   "examples/audit/reranked.jsonl",
+  "examples/audit/critical.jsonl",
+  "examples/audit/fixed.jsonl",
   "examples/audit/reviewed.jsonl",
   "examples/audit/README.md",
   "tests/test_audit_example.py",
@@ -137,6 +146,8 @@ only-include = [
   "tests/test_session_snapshot.py",
   "tests/test_demo_search.py",
   "tests/test_regression.py",
+  "tests/test_protection.py",
+  "tests/test_protected_review.py",
   "tests/test_sensitivity.py",
   "tests/test_recheck.py",
   "examples/cases.jsonl",

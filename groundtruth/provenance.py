@@ -232,6 +232,7 @@ def audit(
     budget=None,
     strategy="round",
     sensitivity=False,
+    protected_queries=None,
 ):
     """Check Success@k with verified grades only. Legacy grades are diagnostic."""
     if history is not None and legacy_qrels is not None:
@@ -282,5 +283,6 @@ def audit(
         budget=budget,
         strategy=strategy,
         sensitivity=sensitivity,
+        protected_queries=protected_queries,
     )
     return Audit(decision, tuple(pairs), len(stored))

@@ -3,10 +3,11 @@
 from .case_comparison import compare_cases
 from .comparison import Comparison, ReviewRequest, compare
 from .provenance import Audit, AuditedPair, AuditError, audit, snapshot
+from .protection import Protection
 from .sensitivity import Sensitivity
 from .regression import Regression, check, check_cases
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 __all__ = [
     "Audit",
     "AuditedPair",
@@ -18,6 +19,7 @@ __all__ = [
     "compare",
     "compare_cases",
     "Regression",
+    "Protection",
     "Sensitivity",
     "check",
     "check_cases",
