@@ -6,7 +6,7 @@ permissions:
 
 jobs:
   retrieval:
-    uses: alsrjs951/groundtruth-check/.github/workflows/check.yml@0572b8f2ec6b96e2fc71dc1f20a5760f8ebdd7a0
+    uses: alsrjs951/groundtruth-check/.github/workflows/check.yml@v0.10.0
     with:
       evaluation-dir: eval
       replay: sqlite
