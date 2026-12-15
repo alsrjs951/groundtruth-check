@@ -131,7 +131,10 @@ def check(
     minimum = 0
     if decision(state.delta_hits, protection) == "REVIEW":
         candidates = state.next_reviews
-        if state.delta_hits[0] >= 0:
+        # If every protected query keeps its hit, each at-risk lower
+        # bound rises from -1 to at least 0. When this alone covers the
+        # total, no other query can change the combined decision.
+        if state.delta_hits[0] + len(at_risk) >= 0:
             candidates = (r for r in candidates if r.qid in at_risk)
         requests = tuple(sorted(candidates, key=priority)[:budget])
         minimum = _lower_bound(state.delta_hits, details, at_risk)

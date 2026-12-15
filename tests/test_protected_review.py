@@ -67,6 +67,17 @@ class Costs(unittest.TestCase):
             key = str(gains)
             a[key], b[key], truth[key] = [], ["p"], {"p": 1}
 
+    def test_only_the_protected_loss_matters_even_with_an_unsettled_total(self):
+        # The second query can gain a hit. It can never make up for losing
+        # the first, and its answer is immaterial if the first stays tied.
+        a = {"p": ["x"], "other": []}
+        b = {"p": [], "other": ["y"]}
+        for strategy in ("round", "short"):
+            r = check(a, b, {}, k=1, protected_queries=["p"], strategy=strategy)
+            self.assertEqual(r.delta_hits, (-1, 1))
+            self.assertEqual(r.status, "REVIEW")
+            self.assertEqual([req.qid for req in r.next_reviews], ["p"])
+
     def test_request_filtering_priority_budget_and_cheapest_certificate(self):
         a = {"a": ["a"], "last": ["b", "c"]}
         b = {"a": ["d"], "last": []}
