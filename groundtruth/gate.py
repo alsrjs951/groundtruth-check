@@ -87,7 +87,7 @@ class _Rules:
             **settings,
         )
 
-    def compare(self, candidate):
+    def compare(self, candidate, *, diagnose=False):
         return check(
             self.baseline,
             candidate,
@@ -95,6 +95,7 @@ class _Rules:
             k=self.k,
             min_rel=self.min_rel,
             protected_queries=self.protection,
+            diagnose=diagnose,
         )
 
     def changes(self, other):
@@ -109,13 +110,16 @@ class _Rules:
                 yield field
 
 
-def check_gate(base, proposal, *, replay=None):
+def check_gate(base, proposal, *, replay=None, diagnose=False):
     """Read separate folders. The candidate always comes from the proposal.
 
     Only compare across identical query sets. Even when the base is not
     comparable, validate it before returning a review instead of an error.
     With replay="sqlite", require fixed inputs and freshly matched rankings.
+    With diagnose=True, analyze only the comparable base rules.
     """
+    if not isinstance(diagnose, bool):
+        raise GateError("diagnose must be a boolean.")
     message = "Check the two distinct evaluation directories."
     try:
         base, proposal = Path(base), Path(proposal)
@@ -148,7 +152,7 @@ def check_gate(base, proposal, *, replay=None):
 
         message = "Check the base evaluation files."
         if old.baseline.keys() == new.baseline.keys():
-            original = old.compare(candidate)
+            original = old.compare(candidate, diagnose=diagnose)
         else:
             old.compare(old.baseline)
             original = None
