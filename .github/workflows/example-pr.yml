@@ -1,0 +1,11 @@
+name: Retrieval on a pull request
+
+on: pull_request
+permissions:
+  contents: read
+
+jobs:
+  retrieval:
+    uses: alsrjs951/groundtruth-check/.github/workflows/check.yml@c2464d438371bbb4cc28a627394e6b03081b53ec
+    with:
+      evaluation-dir: eval
