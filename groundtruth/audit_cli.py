@@ -11,7 +11,7 @@ from pathlib import Path
 from . import audit_session
 from .check_cli import _markdown, _summary
 from .cli_files import example_dir
-from .protection import read_protected
+from .protection import ProtectionError, read_protected
 from .provenance import AuditError, audit, snapshot
 
 _INPUTS = "For files, supply --baseline, --candidate, --policy and --k."
@@ -445,7 +445,7 @@ def audit_main(command, argv):
     except KeyboardInterrupt:
         print("Stopped. Reopen the session to check saved progress.", file=sys.stderr)
         return 3
-    except AuditError as exc:
+    except (AuditError, ProtectionError) as exc:
         print(f"ERROR · {exc} No decision.", file=sys.stderr)
     except OSError:
         if getattr(args, "session", None):

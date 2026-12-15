@@ -6,6 +6,10 @@ from .comparison import _valid_id
 from .session import read_rows
 
 
+class ProtectionError(ValueError):
+    """Static, input-free diagnostics suitable for the CLI."""
+
+
 def normalize(ids):
     """Canonical order for replay. Only None disables the extra constraint."""
     if ids is None:
@@ -16,7 +20,7 @@ def normalize(ids):
         or not all(_valid_id(q) for q in ids)
         or len(set(ids)) != len(ids)
     ):
-        raise ValueError("Supply a nonempty collection of unique query IDs.")
+        raise ProtectionError("Supply a nonempty collection of unique query IDs.")
     return tuple(sorted(ids))
 
 
@@ -34,7 +38,10 @@ def read_protected(path):
         read_rows(path, add)
         return normalize(ids)
     except (OSError, ValueError):
-        raise ValueError("Check the protected query file locally.") from None
+        raise ProtectionError(
+            "Check --protect-queries. Supply a readable, nonempty UTF-8 JSONL file "
+            "with one unique qid field per line."
+        ) from None
 
 
 def verdict(bounds, losses=0, unresolved=0):
@@ -75,6 +82,8 @@ class Protection:
 def summarize(bounds, spans):
     if not spans:
         return None
+    if None in spans.values():
+        raise ProtectionError("Every protected query must be present in both runs.")
     return Protection(
         verdict(bounds),
         len(spans),

@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 from .demo_search import VARIANTS, inputs, write_example
-from .protection import read_protected
+from .protection import ProtectionError, read_protected
 from .regression import check, check_cases, review_regression
 from .session import history_path, prepare
 
@@ -35,7 +35,7 @@ def _parse(argv):
         prog="groundtruth-lab check",
         description=__doc__,
         allow_abbrev=False,
-        epilog="PASS 0 · FAIL 1 · 입력 오류 2 · REVIEW 3. 동률은 통과합니다.",
+        epilog="PASS 0 · FAIL 1 · 입력 오류 2 · REVIEW 3. 기본 검사는 동률을 허용합니다.",
     )
     parser.aggregate = "--format=markdown" in argv or any(
         a == "--format" and b == "markdown" for a, b in zip(argv, argv[1:])
@@ -309,6 +309,11 @@ def check_main(argv):
         else:
             print(_summary(result))
         return result.exit_code
+    except ProtectionError as exc:
+        if parser.aggregate:
+            print(f"### ERROR · Retrieval check\n\n{exc} No decision.")
+            return 2
+        parser.exit(2, f"ERROR · {exc} No decision.\n")
     except (OSError, ValueError, OverflowError, RecursionError):
         # 파일 경로와 판정 ID를 CI 로그에 기록하지 않는다.
         parser.error(

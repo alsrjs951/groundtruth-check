@@ -212,8 +212,6 @@ def _compare(
     candidate, b_trec = read_run(candidate, order)
     judgments = read_judgments(judgments)
     _validate(baseline, candidate, judgments)
-    if protected_spans and not protected_spans.keys() <= baseline.keys():
-        raise ValueError("Every protected query must be present in both runs.")
     totals = [[0, 0] for _ in range(3)]
     pending = known_count = missing = 0
     requests = []

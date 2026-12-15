@@ -1,5 +1,6 @@
 """The total may hide a lost hit. Expose only aggregate evidence."""
 
+from itertools import product
 import json
 import subprocess
 import sys
@@ -48,6 +49,35 @@ class Decisions(unittest.TestCase):
         r = check(A, B, loss, k=1, protected_queries={"bonus"})
         self.assertEqual((r.status, r.protection.status), ("REVIEW", "PASS"))
         self.assertEqual(len(r.next_reviews), 2)
+
+    def test_all_completions_with_shared_and_exclusive_passages(self):
+        a = {"first": ["x", "both"], "second": ["a"]}
+        b = {"first": ["y", "both"], "second": ["b"]}
+        keys = [(q, s) for q in a for s in sorted(set(a[q] + b[q]))]
+        for grades in product((None, 0, 1), repeat=len(keys)):
+            known = {q: {} for q in a}
+            for (q, s), label in zip(keys, grades):
+                if label is not None:
+                    known[q][s] = label
+            for protected in (["first"], ["second"], list(a)):
+                choices = set()
+                for values in product(*[(0, 1) if g is None else (g,) for g in grades]):
+                    labels = dict(zip(keys, values))
+                    left = {q for q in a if any(labels[q, s] for s in a[q])}
+                    right = {q for q in b if any(labels[q, s] for s in b[q])}
+                    choices.add(
+                        len(right) >= len(left) and (left - right).isdisjoint(protected)
+                    )
+                expected = (
+                    "REVIEW"
+                    if len(choices) > 1
+                    else "PASS"
+                    if True in choices
+                    else "FAIL"
+                )
+                r = check(a, b, known, k=2, protected_queries=protected)
+                self.assertEqual(r.status, expected)
+                self.assertEqual(bool(r.next_reviews), expected == "REVIEW")
 
     def test_input_validation(self):
         for ids in (
@@ -164,6 +194,18 @@ class Command(unittest.TestCase):
                 self.assertIn("| PASS | FAIL | 1 | 1 | 0 |", md)
                 self.assertNotIn("Fewer successful", md)
                 self.assertNotIn("이 표본에서 성공 수가 감소합니다", text)
+
+    def test_helpful_diagnostics_do_not_echo_the_selection(self):
+        for state, marker in (
+            ("{}", "one unique qid"),
+            ('{"qid":"absent"}', "both runs"),
+        ):
+            self.path.write_text(state + "\n", encoding="utf8")
+            result = self.invoke(
+                [*self.check, "--protect-queries", self.path, "--format", "markdown"], 2
+            )
+            self.assertIn(marker, result)
+            self.assertNotIn("absent", result)
 
     def test_bad_input_never_discloses_ids_or_paths(self):
         row = b'{"qid":"private-id"}\n'
