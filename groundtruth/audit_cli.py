@@ -1,4 +1,4 @@
-"""Local snapshot and audit commands. Only aggregate results go to the terminal."""
+"""Local snapshot and audit commands. Only aggregates go to stdout."""
 
 import argparse
 import json
@@ -7,6 +7,7 @@ import sys
 from contextlib import suppress
 from pathlib import Path
 
+from . import audit_session
 from .check_cli import _markdown, _summary
 from .cli_files import example_dir
 from .provenance import AuditError, audit, snapshot
@@ -25,6 +26,14 @@ _EXAMPLE_FILES = (
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         # argparse may include a path, a policy or an unexpected user argument.
+        if message.startswith("Interactive review") or message.startswith(
+            "Incompatible session"
+        ):
+            self.exit(
+                2,
+                "ERROR · Use --session DIR with --interactive in text mode. "
+                "Omit --export and omit --budget for read-only sessions.\n",
+            )
         suggestion = (
             "Use --context, --qrels, --policy and a new --out path."
             if self.prog.endswith(" snapshot")
@@ -103,6 +112,17 @@ def _parse(command, argv):
             "--format", choices=("text", "markdown", "json"), default="text"
         )
         parser.add_argument(
+            "--session",
+            type=Path,
+            metavar="DIR",
+            help="Read private progress, or create/resume with --interactive (macOS/Linux)",
+        )
+        parser.add_argument(
+            "--interactive",
+            action="store_true",
+            help="Grade one passage at a time on a private terminal. Requires --session DIR",
+        )
+        parser.add_argument(
             "--export",
             type=Path,
             metavar="DIR",
@@ -123,10 +143,24 @@ def _parse(command, argv):
             parser.error("Copy only")
         return args
     if args.demo:
-        if seen - {"--demo", "--format", "--export", "--strategy", "--budget"}:
+        if seen - {
+            "--demo",
+            "--format",
+            "--export",
+            "--strategy",
+            "--budget",
+            "--session",
+            "--interactive",
+        }:
             parser.error("Use the bundled runs, judgments and settings together")
     elif None in (args.policy, args.candidate, args.k):
         parser.error("Missing files or options")
+    if args.interactive and (not args.session or args.format != "text"):
+        parser.error("Interactive review requires a text session")
+    if args.session and (
+        args.export or (not args.interactive and args.budget is not None)
+    ):
+        parser.error("Incompatible session options")
     if args.format == "markdown" and args.export:
         parser.error("Cannot export in CI mode")
     return args
@@ -226,6 +260,37 @@ def _demo(name):
     )
 
 
+def _session(args, inputs):
+    if args.interactive and (
+        os.environ.get("CI")
+        or os.environ.get("GITHUB_ACTIONS")
+        or not all(s.isatty() for s in (sys.stdin, sys.stdout, sys.stderr))
+    ):
+        raise AuditError("Use a private local terminal without redirection or CI.")
+    review = audit_session.run(
+        inputs,
+        args.strategy,
+        args.session,
+        args.budget,
+        audit_session.prompt if args.interactive else None,
+    )
+    decision = review.result
+    reused = review.initial.to_dict()["audit"]["reused"]
+    added = len(review.events)
+    if args.format == "json":
+        print(
+            json.dumps(
+                dict(decision.to_dict(), session=dict(reused=reused, saved=added))
+            )
+        )
+    elif args.format == "markdown":
+        print(_markdown(decision), f"\nReused {reused} · Saved {added}", sep="\n")
+    else:
+        print(_summary(decision))
+        print(f"Reused / 재사용 {reused} · Saved / 저장 {added}")
+    return decision.exit_code
+
+
 def audit_main(command, argv):
     args = _parse(command, argv)
     try:
@@ -255,14 +320,25 @@ def audit_main(command, argv):
                 min_rel=1 if args.min_rel is None else args.min_rel,
             )
         )
+        if args.session:
+            return _session(args, inputs)
         result = audit(**inputs, budget=args.budget, strategy=args.strategy)
         if args.export:
             _export(args.export, result)
         print(_format(result, args.format))
         return result.exit_code
+    except KeyboardInterrupt:
+        print("Stopped. Reopen the session to check saved progress.", file=sys.stderr)
+        return 3
     except AuditError as exc:
         print(f"ERROR · {exc} No decision.", file=sys.stderr)
     except OSError:
+        if getattr(args, "session", None):
+            print(
+                "ERROR · Check the session, input files and permissions. No decision.",
+                file=sys.stderr,
+            )
+            return 2
         print(
             "ERROR · Check permissions and use a new output path. No decision.",
             file=sys.stderr,
