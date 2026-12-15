@@ -6,9 +6,11 @@ from .comparison import Comparison, ReviewRequest, compare
 from .provenance import Audit, AuditedPair, AuditError, audit, snapshot
 from .protection import Protection
 from .sensitivity import Sensitivity
+from .diagnosis import Diagnosis, QueryDiagnosis
 from .regression import Regression, check, check_cases
+from .rerank import RerankError, RerankVerification, verify_rerank
 
-__version__ = "0.10.0"
+__version__ = "0.11.0"
 __all__ = [
     "Audit",
     "AuditedPair",
@@ -22,6 +24,11 @@ __all__ = [
     "Regression",
     "Protection",
     "Sensitivity",
+    "Diagnosis",
+    "QueryDiagnosis",
+    "RerankError",
+    "RerankVerification",
+    "verify_rerank",
     "check",
     "check_gate",
     "Gate",

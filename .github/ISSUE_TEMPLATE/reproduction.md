@@ -16,6 +16,9 @@ Package version, Python version and OS. 패키지와 Python 버전, 운영체제
 Which demo or fictional one-query example? Include k, threshold, flags and the sequence of fictional key presses if relevant.
 어떤 가상 예제를 썼나요? k, 성공 기준, 옵션과 실습 때 입력한 키를 알려 주세요.
 
+For a rerank, include the permitted window, reported depths and before/after verdicts on made-up data. Keep the private details file local.
+재정렬 문제라면 가상 자료의 허용 범위, 두 깊이와 전후 판정을 적어 주세요. 질문별 결과 파일은 첨부하지 마세요.
+
 **Expected and observed / 기대와 실제 결과**
 
 What decision and exit code did you expect? What happened instead? For a guide issue, which step was unclear?

@@ -1,17 +1,97 @@
 # GroundTruth Lab
 
-**Did fewer queries return a relevant result after your change?** GroundTruth Lab compares two search rankings on the same queries. Unjudged passages stay unknown. When the outcome depends on a missing judgment, the tool can suggest which passage to check next.
+**Can reranking fix your RAG regression?** Give GroundTruth Lab two rankings and the relevance grades you already have. It tells you how far down the candidate list you would need to look, if any reordering could help, and when you need more evidence.
 
-Use it before merging a change to a retriever, a reranker or a search index. A query succeeds when at least one passage in its top `k` meets your relevance threshold. The check runs locally on Python 3.9+ with no runtime dependencies.
+[Try the repair](examples/diagnose/README.md) · [한국어 실습](examples/diagnose/README.md#한국어-실습) · [Python](#use-your-own-rankings) · [Codex & Claude Code](examples/diagnose/README.md#work-with-a-coding-agent) · [GitHub Actions](examples/diagnose/README.md#check-a-pull-request) · [MIT](LICENSE)
 
-[SQLite quickstart](examples/sqlite/README.md) · [한국어 실습](examples/sqlite/README.md#5분-실습) · [Guide](docs/usage.en.md) · [한국어 안내](docs/usage.md) · [PR check](examples/gate/README.md) · [Releases](https://github.com/alsrjs951/groundtruth-check/releases) · [MIT](LICENSE)
+## Why the third result matters
 
-After downloading the source, you can run the examples offline without installing anything. No model or API key is required.
+A library visitor needs a pickup deadline. Your search shows two results. Both are wrong. Can the reranker rescue the answer by looking at the **third** result?
+
+| Third result | Current check | What to try | After ranking by title |
+| --- | --- | --- | --- |
+| A known answer | FAIL | Rerank the first 3 | **PASS** |
+| Another known miss | FAIL | Retrieve more candidates | **FAIL** |
+| An unjudged passage | FAIL | Check the missing grade | **REVIEW** |
+
+Run all three cases with [uv](https://docs.astral.sh/uv/guides/tools/). One package, no model or API key.
 
 ```sh
-git clone https://github.com/alsrjs951/groundtruth-check.git
-cd groundtruth-check
+uvx --no-index --from https://github.com/alsrjs951/groundtruth-check/releases/download/v0.11.0/groundtruth_lab-0.11.0-py3-none-any.whl groundtruth-lab demo rerank
 ```
+
+Or use a source checkout and Python 3.9+. No install or network access is needed after cloning.
+
+```sh
+git clone --depth 1 https://github.com/alsrjs951/groundtruth-check.git
+cd groundtruth-check
+python3 -B -m groundtruth demo rerank
+```
+
+The demo runs a real title-overlap reranker on fictional data and exits 0. Actual checks return **PASS 0**, **FAIL 1**, **ERROR 2** or **REVIEW 3**.
+
+## Give a coding agent a failing search test
+
+From the checkout, create a small project. The first test **should fail**. The same number of questions succeed, but the protected pickup deadline is gone.
+
+```sh
+python3 -B -m groundtruth demo rerank --init-example rerank-trial
+python3 -B -m unittest discover -s rerank-trial
+```
+
+> Fix the failing retrieval test by changing only `rerank-trial/ranker.py`. Keep the first three candidates, the cutoff and the grades fixed. Use the passage text, never the IDs or labels, to rank. Run the test again and report the result.
+
+[See the one-line fix](examples/diagnose/README.md#repair-a-failing-test) · [Use the optional skill](skills/check-retrieval/SKILL.md) · [See five changes in one PR](https://github.com/alsrjs951/groundtruth-check/pull/20#issuecomment-7743821810)
+
+## Use your own rankings
+
+A query succeeds when at least one of its first `k` passages reaches the minimum grade. Success@k is the fraction of queries that succeed. A missing grade stays unknown. A passage shared by the two rankings for one query gets one grade.
+
+Run this in the source directory or [install the wheel](docs/usage.en.md#try-it-offline) in your project. The `uvx` command above runs in an isolated environment.
+
+```python
+from groundtruth import check, verify_rerank
+
+baseline = {"reset": ["guide"]}
+candidate = {"reset": ["ad", "new", "guide"]}
+grades = {"reset": {"guide": 1, "ad": 0}}  # "new" is unjudged
+
+r = check(baseline, candidate, grades, k=1, diagnose=True)
+assert r.status == "FAIL"
+assert r.diagnosis.possible_depth == 2
+assert r.diagnosis.guaranteed_depth == 3
+assert r.diagnosis.action_at(1) == "EXPAND_WINDOW"
+assert r.diagnosis.action_at(2) == "CHECK_LABELS"
+assert r.diagnosis.action_at(3) == "TRY_RERANK"
+
+# Supply the actual output of your reranker, including the full tail.
+updated = {"reset": ["guide", "ad", "new"]}
+assert verify_rerank(baseline, candidate, updated, grades, k=1, window=3).status == "PASS"
+```
+
+Two candidates could be enough if `new` is relevant. Three admit a fixed ordering that works either way. A particular reranker may never find it. The check uses your submitted order and keeps `k` fixed.
+
+By default, a gain on one query can offset a loss on another. Set `protected_queries=["reset"]` for questions that must keep their hit. Results apply to this sample and depend on stable IDs and correct labels.
+
+[Use JSONL or TREC files](examples/diagnose/README.md#use-your-own-data) · [How the bounds work](docs/reranking.md) · [Exhaustive tests](tests/test_diagnosis.py) · [English guide](docs/usage.en.md) · [한국어 안내](docs/usage.md)
+
+## Check a pull request
+
+The [read-only workflow](examples/diagnose/pull-request.yml) checks whether a PR reranks the original pool within an agreed window. It rejects a changed fourth candidate even when the first two now answer the question. A separate [file-only gate](examples/gate/README.md) allows a new candidate pool.
+
+| Your question | Start here |
+| --- | --- |
+| Could a PR pass by changing the evaluation? | [Compare against the base rules](examples/gate/README.md) |
+| Are the exported results stale? | [Replay SQLite search](examples/sqlite/README.md) |
+| Did a passage change under the same ID? | [Audit grades and resume a local review](examples/audit/README.md) |
+| What do I do with raw RAG results? | [Convert a retrieval trace](examples/rag/README.md) |
+| Can a wrong grade hide a loss? | [Test judgment sensitivity](examples/audit/README.md#correct-a-grade-in-five-minutes) |
+| Is one ranking strictly better? | [Compare the same sample](docs/usage.en.md#compare-your-own-runs) |
+
+For a score under a particular evaluation policy, see [ir_measures](https://ir-measur.es/en/latest/measures.html#success) or [trec_eval](https://github.com/usnistgov/trec_eval). Evaluate the faithfulness of a generated answer [separately](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/).
+
+<details>
+<summary>More worked examples, from a stale export to a local review</summary>
 
 ## Did the search change while the results file stayed the same?
 
@@ -149,60 +229,16 @@ The possible change goes from `[−1, 0]` to `[0, 0]`. The [walkthrough](docs/us
 
 **Can missing judgments hide a regression?** In the [library reranking exercise](examples/rerank/README.md), assigning zeros to two unseen passages makes a losing change pass. Compare the same rankings with three judgment files and check what happens when a passage changes its ID or keeps an old one. [한국어 실습](examples/rerank/README.md#도서관-검색-재정렬-실습)
 
-## Use your own rankings
-
-If passage identities and labels are already verified, provide a baseline, candidate and judgments in [TREC or JSONL format](docs/usage.en.md), or use Python mappings.
-
-```python
-from groundtruth import check
-
-a = {"reset": ["old"]}
-b = {"reset": ["new"]}
-labels = {"reset": {"old": 1}}
-result = check(a, b, labels, k=1, budget=1)
-assert result.status == "REVIEW" and result.delta_hits == (-1, 0)
-assert result.next_reviews[0].sid == "new"
-
-# In this fictional example the new passage answers the question.
-labels["reset"]["new"] = 1
-assert check(a, b, labels, k=1).status == "PASS"
-```
-
-Unjudged passages keep their positions. A shared passage for the same query receives one judgment across both rankings. The bounds cover all ways of filling the missing judgments on this sample.
-
-## Check a pull request
-
-For a comparison across commits, use the [reusable check](examples/gate/README.md#set-up-a-pull-request). For a single set of rules, save the old and new rankings for the same questions, then supply a partial judgment file. This example uses the [installed command](#install-and-contribute) and JSONL files you provide. Set `k` and the positive grade threshold to match your task.
-
-```sh
-groundtruth-lab check --baseline before.jsonl --candidate after.jsonl \
-  --qrels judgments.jsonl --k 5 --min-rel 2 --sensitivity --format markdown
-```
-
-The check passes if every way to fill the missing judgments preserves or increases the total hit count. It fails if every completion reduces it. Otherwise, it returns REVIEW. The [test suite](tests/test_regression.py) fills in every possible answer on small examples and checks both ends of the reported range.
-
-In [GitHub Actions](.github/workflows/retrieval.yml), the example appends the aggregate Markdown to `$GITHUB_STEP_SUMMARY`. Use only non-sensitive fixtures in pull requests. To get review IDs, run locally with `--budget 1 --requests private.jsonl --format json` in place of `--format markdown`.
-
-## Choose the question
-
-- **Do the rankings match the declared SQLite searches?** Add [`--replay sqlite`](examples/sqlite/README.md) to `gate`. Use a trusted local export for other retrievers.
-- **Did the PR also change the evaluation?** Use `gate` to compare the candidate under the base and proposed rules.
-- **Can I reuse these labels?** Record the context with `snapshot` when grading. Run `audit` with both current contexts before accepting a change. Keep real snapshots private.
-- **Could the hit count drop?** Run `check` for a non-decrease test. Ask for review IDs locally with `--requests`.
-- **Who won?** Use `compare` for a strict lead or a tie, and `--goal scores` for exact sample scores.
-- **What are the scores under my usual evaluation policy?** Use [ir_measures](https://ir-measur.es/en/latest/measures.html#success) or [trec_eval](https://github.com/usnistgov/trec_eval). Compare the same query set, tie order and grade threshold.
-- **Is a generated answer faithful to its context?** That needs a separate evaluation, such as [Ragas faithfulness](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/).
-
-Keep the queries, passage boundaries, document versions and labeling policy fixed. A pass can hide losses on unprotected queries. These bounds cannot account for incorrect labels or predict behavior on unseen traffic. See the [guide](docs/usage.en.md) for review budgets, input formats and limitations.
+</details>
 
 ## Install and contribute
 
-For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.10.0) includes the wheel, source archive and checksums.
+For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.11.0) includes the wheel, source archive and checksums.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.10.0/groundtruth_lab-0.10.0-py3-none-any.whl
+python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.11.0/groundtruth_lab-0.11.0-py3-none-any.whl
 groundtruth-lab check --demo --format markdown
 ```
 

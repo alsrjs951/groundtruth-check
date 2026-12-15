@@ -19,8 +19,8 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          url=https://github.com/alsrjs951/groundtruth-check/releases/download/v0.10.0
-          wheel=groundtruth_lab-0.10.0-py3-none-any.whl
+          url=https://github.com/alsrjs951/groundtruth-check/releases/download/v0.11.0
+          wheel=groundtruth_lab-0.11.0-py3-none-any.whl
           curl -fsSL --retry 3 -o "$wheel" "$url/$wheel"
           curl -fsSL --retry 3 -o SHA256SUMS "$url/SHA256SUMS"
           grep -F "  $wheel" SHA256SUMS | sha256sum -c -

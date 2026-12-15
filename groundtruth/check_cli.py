@@ -6,6 +6,14 @@ import os
 from pathlib import Path
 
 from .demo_search import VARIANTS, inputs, write_example
+from .diagnosis_cli import (
+    DetailError,
+    add_diagnosis,
+    diagnosis_json,
+    diagnosis_lines,
+    validate_details,
+    write_details,
+)
 from .protection import ProtectionError, read_protected
 from .regression import check, check_cases, review_regression
 from .session import history_path, prepare
@@ -15,6 +23,8 @@ class _CheckParser(argparse.ArgumentParser):
     # argparse의 기본 진단에는 잘못된 인수나 값이 그대로 들어갈 수 있다.
     aggregate = False
     protected = False
+    diagnosing = False
+    diagnostic_json = False
 
     def error(self, message):
         if self.aggregate:
@@ -22,6 +32,21 @@ class _CheckParser(argparse.ArgumentParser):
                 "### ERROR · Retrieval check\n\nCheck the inputs and options locally. No decision."
             )
             self.exit(2)
+        if self.diagnostic_json:
+            print(
+                json.dumps(
+                    {
+                        "status": "ERROR",
+                        "message": "Check the diagnosis options and files locally.",
+                    }
+                )
+            )
+            self.exit(2)
+        if self.diagnosing:
+            self.exit(
+                2,
+                "ERROR · Check the diagnosis options and files locally. No decision.\n",
+            )
         if self.protected:
             self.exit(
                 2,
@@ -42,6 +67,11 @@ def _parse(argv):
     )
     protected = sum(arg.split("=", 1)[0] == "--protect-queries" for arg in argv)
     parser.protected = bool(protected)
+    flags = [s.split("=", 1)[0] for s in argv if s.startswith("--")]
+    parser.diagnosing = "--diagnose" in flags or "--details" in flags
+    parser.diagnostic_json = diagnosis_json(argv)
+    if parser.diagnosing and len(set(flags)) != len(flags):
+        parser.error("Repeated option")
     if protected > 1:
         parser.error("Repeated protected query option")
     source = parser.add_mutually_exclusive_group(required=True)
@@ -98,7 +128,10 @@ def _parse(argv):
         action="store_true",
         help="관측 판정을 바꾸면 결론이 달라지는지 검사",
     )
+    add_diagnosis(parser)
     args = parser.parse_args(argv)
+    if args.diagnose and (args.cases or args.requests):
+        parser.error("Use a ranking or demo without a separate request file.")
     if parser.aggregate and (
         args.interactive or args.requests or args.format != "markdown"
     ):
@@ -138,6 +171,7 @@ def _run(args):
             strategy=args.strategy,
             sensitivity=args.sensitivity,
             protected_queries=protected,
+            diagnose=args.diagnose,
         )
     if args.interactive:
         answers = history_path(args.cases, args.answers)
@@ -169,6 +203,7 @@ def _run(args):
         strategy=args.strategy,
         sensitivity=args.sensitivity,
         protected_queries=protected,
+        diagnose=args.diagnose,
     )
 
 
@@ -248,7 +283,7 @@ def _summary(result):
             lines.append(
                 "남은 예산만으로 확정할 수 없습니다. 보류해도 판정은 유지됩니다."
             )
-    return "\n".join(lines + _sensitivity_lines(result))
+    return "\n".join(lines + _sensitivity_lines(result) + diagnosis_lines(result))
 
 
 def _markdown(result):
@@ -289,17 +324,24 @@ def _markdown(result):
             "",
             f"At least {result.review_lower_bound} more judgment(s) needed in the best case.",
         ]
-    return "\n".join(lines + _sensitivity_lines(result, True))
+    return "\n".join(
+        lines
+        + _sensitivity_lines(result, True)
+        + diagnosis_lines(result, markdown=True)
+    )
 
 
 def check_main(argv):
     parser, args = _parse(argv)
     try:
+        validate_details(args)
         if args.init_example:
             write_example(args.init_example)
             print("새 폴더에 예제 순위와 판정표를 저장했습니다.")
             return 0
         result = _run(args)
+        if args.details:
+            write_details(args.details, result)
         if args.requests:
             _requests(args.requests, result.next_reviews)
         if args.format == "json":
@@ -309,7 +351,10 @@ def check_main(argv):
         else:
             print(_summary(result))
         return result.exit_code
-    except ProtectionError as exc:
+    except (ProtectionError, DetailError) as exc:
+        if parser.diagnostic_json:
+            print(json.dumps({"status": "ERROR", "message": str(exc)}))
+            return 2
         if parser.aggregate:
             print(f"### ERROR · Retrieval check\n\n{exc} No decision.")
             return 2

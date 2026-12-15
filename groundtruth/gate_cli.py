@@ -5,7 +5,16 @@ import json
 from pathlib import Path
 
 from .cli_files import example_dir
+from .diagnosis_cli import (
+    DetailError,
+    add_diagnosis,
+    diagnosis_json,
+    diagnosis_lines,
+    validate_details,
+    write_details,
+)
 from .gate import CANDIDATE, RULE_FILES, GateError, check_gate
+from .rerank_cli import window_advice
 
 
 class _Parser(argparse.ArgumentParser):
@@ -44,6 +53,13 @@ def _parse(argv):
         help="Rebuild both searches and verify the full rankings before evaluating.",
     )
     cli.add_argument("--format", choices=("text", "json", "markdown"))
+    cli.add_argument(
+        "--rerank-window",
+        type=int,
+        metavar="N",
+        help="Only reorder the first N entries of the base candidate. Includes diagnostics. Use without --replay.",
+    )
+    add_diagnosis(cli)
     args = cli.parse_args(argv)
     flags = [s.split("=", 1)[0] for s in argv if s.startswith("--")]
     if len(set(flags)) != len(flags):
@@ -131,37 +147,64 @@ def render(result, fmt):
     if result.replay:
         heading += " · SQLite rankings matched"
     changes = "Rule changes: " + (", ".join(result.changes) or "none")
+    if result.rerank is not None:
+        trial = result.rerank
+        changes += (
+            f"\n\nReranking window {trial.window} · original {trial.before.status} → "
+            f"reranked {trial.status} under base rules · changed rankings {trial.changed_queries} · "
+            f"last changed rank {trial.last_changed_rank or 'none'}"
+            f"\n\nMinimum original window · some completion {trial.before.diagnosis.possible_depth or 'none'} · "
+            f"all completions {trial.before.diagnosis.guaranteed_depth or 'none'}"
+            f"\n\nBase rules only · {window_advice(trial)}"
+        )
     rows = [_row("Base", result.base), _row("Proposed", result.proposed)]
     if fmt == "markdown":
         table = "\n".join(
             "| " + " | ".join(r) + " |" for r in [header, ["---"] * len(header), *rows]
         )
-        return f"### {heading}\n\n{changes}\n\n{table}\n\n{_advice(result)}"
+        summary = f"### {heading}\n\n{changes}\n\n{table}\n\n{_advice(result)}"
+        if result.rerank is not None:
+            return summary
+        return "\n".join(
+            [summary, *diagnosis_lines(result.base, markdown=True, base=True)]
+        )
     lines = [heading, changes]
     for row in rows:
         details = ", ".join(
             f"{key} {value}" for key, value in zip(header[2:], row[2:]) if value != "-"
         )
         lines.append(f"{row[0]} · {row[1]}" + (f" · {details}" if details else ""))
-    return "\n".join([*lines, _advice(result)])
+    details = (
+        [] if result.rerank is not None else diagnosis_lines(result.base, base=True)
+    )
+    return "\n".join([*lines, _advice(result), *details])
 
 
 def gate_main(argv):
-    fmt = None
+    fmt = "json" if diagnosis_json(argv) else None
     try:
         args = _parse(argv)
         fmt = args.format
+        validate_details(args)
         if args.init_example:
             _init(args.init_example)
             print("Saved the fictional base and proposal.")
             return 0
-        result = check_gate(args.base, args.proposal, replay=args.replay)
+        result = check_gate(
+            args.base,
+            args.proposal,
+            replay=args.replay,
+            diagnose=args.diagnose,
+            rerank_window=args.rerank_window,
+        )
+        if args.details:
+            write_details(args.details, result.base, gate=result)
         print(render(result, fmt))
         return result.exit_code
     except (OSError, ValueError, OverflowError) as err:
         message = (
             str(err)
-            if isinstance(err, GateError)
+            if isinstance(err, (GateError, DetailError))
             else "Use a new writable folder for the example."
         )
         if fmt == "json":

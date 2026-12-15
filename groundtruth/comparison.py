@@ -200,6 +200,7 @@ def _compare(
     collect,
     sensitivity_rows=None,
     protected_spans=None,
+    depths=None,
 ):
     """회귀 검사에서만 순서와 비용 계산용 정보를 보관한다. 입력은 한 번 읽는다."""
     if type(k) is not int or k < 1 or type(min_rel) is not int or min_rel < 1:
@@ -228,6 +229,8 @@ def _compare(
         known_count += len(known)
         missing += len(union) - len(known)
         a_span, b_span, delta = _bounds(set(a), set(b), known)
+        if depths is not None:
+            depths.add(qid, a, candidate[qid], grades, delta)
         if protected_spans and qid in protected_spans:
             protected_spans[qid] = delta
         if sensitivity_rows is not None:

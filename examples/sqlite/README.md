@@ -78,7 +78,7 @@ Run your own retriever in a trusted local environment against the approved queri
 
 ## A real pull request
 
-1. Use **public fictional fixtures only**. On the base branch of a test repository, copy `sqlite-trial/base` to a new `eval` folder and commit it. Copy [pull-request.yml](pull-request.yml) into `.github/workflows/`. The example requests read-only contents and sets `replay: sqlite`. Review the checker version, caller and path separately. To pin the checker, replace `v0.10.0` after `@` with the full commit from `git rev-parse 'v0.10.0^{commit}'` in a trusted clone of this project.
+1. Use **public fictional fixtures only**. On the base branch of a test repository, copy `sqlite-trial/base` to a new `eval` folder and commit it. Copy [pull-request.yml](pull-request.yml) into `.github/workflows/`. The example requests read-only contents and sets `replay: sqlite`. Review the checker version, caller and path separately. To pin the checker, replace `v0.11.0` after `@` with the full commit from `git rev-parse 'v0.11.0^{commit}'` in a trusted clone of this project.
 2. In a branch, put the repaired proposal's `retrieval.json` and `candidate.jsonl` into `eval`. Open a PR and confirm the two rows in the job summary. Switch only the field to `body` and push again. Regenerate locally, replace the candidate and push. Expect PASS → ERROR → FAIL. Restore the two repaired files for PASS.
 3. The [called workflow](../../.github/workflows/check.yml) checks out the checker, verifies the base and test merge revisions, and reads a fixed list of data files from Git objects. It runs its own SQLite code. The check cannot stop someone from editing or removing the caller. Review workflow changes and decide which checks to require. GitHub shows nonzero exits as failed checks and retains committed inputs and workflow metadata.
 
@@ -151,7 +151,7 @@ Python에서는 `check_gate("base", "proposal", replay="sqlite")`로 실행하�
 
 ## 실제 PR에 연결하기
 
-1. **공개해도 되는 가상 자료만** 쓰세요. 연습용 저장소의 기준 브랜치에 `sqlite-trial/base`를 새 `eval` 폴더로 복사해 커밋하고 [호출 예제](pull-request.yml)를 `.github/workflows/`에 넣습니다. 읽기 권한과 `replay: sqlite`를 확인하세요. 검사기를 고정하려면 신뢰하는 제품 복제본에서 `git rev-parse 'v0.10.0^{commit}'`으로 확인한 전체 커밋 값을 `@` 뒤의 태그 대신 넣으세요.
+1. **공개해도 되는 가상 자료만** 쓰세요. 연습용 저장소의 기준 브랜치에 `sqlite-trial/base`를 새 `eval` 폴더로 복사해 커밋하고 [호출 예제](pull-request.yml)를 `.github/workflows/`에 넣습니다. 읽기 권한과 `replay: sqlite`를 확인하세요. 검사기를 고정하려면 신뢰하는 제품 복제본에서 `git rev-parse 'v0.11.0^{commit}'`으로 확인한 전체 커밋 값을 `@` 뒤의 태그 대신 넣으세요.
 2. 새 브랜치에서 복구한 `retrieval.json`과 `candidate.jsonl`을 `eval`에 넣고 PR을 열어 실행 요약을 확인하세요. 필드만 `body`로 바꿔 푸시합니다. 다음에는 로컬에서 다시 만든 후보를 넣고 푸시하세요. PASS → ERROR → FAIL 순서입니다. 복구한 파일 두 개로 되돌리면 다시 PASS입니다.
 3. [재사용 워크플로](../../.github/workflows/check.yml)는 검사기 코드를 내려받고 기준·예상 병합 판본을 확인합니다. 호출 쪽에서 지정된 데이터 파일만 읽어 자체 SQLite 검색을 실행합니다. 호출 설정을 바꾸거나 없애는 일은 막을 수 없으니 호출 파일·경로·검사 판본 변경을 별도로 검토하세요. GitHub는 0이 아닌 종료를 실패로 표시하며 커밋한 자료와 실행 정보를 보관합니다.
 

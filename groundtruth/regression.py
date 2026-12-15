@@ -1,11 +1,12 @@
 """고정한 질문의 Success@k 하락 여부를 판정한다. 동률은 허용한다."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Optional
 
 from .case_comparison import case_inputs
 from .comparison import ReviewRequest, _compare
+from .diagnosis import Depths, Diagnosis
 from .protection import Protection, decision, normalize, summarize
 from .sensitivity import Sensitivity, analyze
 from .session import answer_log, prepare
@@ -27,9 +28,10 @@ class Regression:
     strategy: str
     budget_remaining: Optional[int]
     review_lower_bound: int
-    next_reviews: tuple
+    next_reviews: tuple = field(repr=False)
     sensitivity: Optional[Sensitivity] = None
     protection: Optional[Protection] = None
+    diagnosis: Optional[Diagnosis] = field(default=None, repr=False)
 
     @property
     def status(self):
@@ -60,6 +62,8 @@ class Regression:
             result["protection"] = self.protection.to_dict()
         if self.sensitivity is not None:
             result["sensitivity"] = self.sensitivity.to_dict()
+        if self.diagnosis is not None:
+            result["diagnosis"] = self.diagnosis.to_dict()
         return result
 
 
@@ -95,16 +99,20 @@ def check(
     strategy="round",
     sensitivity=False,
     protected_queries=None,
+    diagnose=False,
 ):
-    """다음 묶음에서 최대 budget건만 요청한다. 0건으로도 상태는 계산한다."""
+    """Check the actual order. Set diagnose=True to analyze its reranking windows."""
     if budget is not None and (type(budget) is not int or budget < 0):
         raise ValueError("검수 예산은 0 이상의 정수여야 합니다.")
     if strategy not in ("round", "short"):
         raise ValueError("검수 순서는 round 또는 short입니다.")
     if not isinstance(sensitivity, bool):
         raise ValueError("sensitivity must be a boolean.")
+    if not isinstance(diagnose, bool):
+        raise ValueError("diagnose must be a boolean.")
     spans = dict.fromkeys(normalize(protected_queries))
     rows = [] if sensitivity else None
+    depths = Depths(k, min_rel, spans) if diagnose else None
     state, details = _compare(
         baseline,
         candidate,
@@ -116,6 +124,7 @@ def check(
         collect=True,
         sensitivity_rows=rows,
         protected_spans=spans,
+        depths=depths,
     )
     protection = summarize(state.delta_hits, spans)
     at_risk = {q for q, (lo, hi) in spans.items() if lo < 0 <= hi}
@@ -154,6 +163,7 @@ def check(
         next_reviews=requests,
         protection=protection,
         sensitivity=analyze(rows, state, spans, protection) if sensitivity else None,
+        diagnosis=depths.finish() if depths is not None else None,
     )
 
 

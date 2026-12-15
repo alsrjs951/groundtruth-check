@@ -22,11 +22,11 @@ SPEC.loader.exec_module(worker)
 
 
 class GitObjects:
-    def __init__(self, candidate="lost", change=False, exercise=None):
+    def __init__(self, candidate="lost", change=False, exercise=None, original=None):
         self.exercise = exercise
         self.responses = {}
         self.requested = []
-        self.base_dir, self.base_files = self.revision("a", None, False)
+        self.base_dir, self.base_files = self.revision("a", original, False)
         self.pr_dir, self.pr_files = self.revision("b", candidate, change)
         self.responses["commits/" + ("b" * 40)]["parents"] = [
             {"sha": "a" * 40},
@@ -127,6 +127,62 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("| Proposed | PASS |", summary)
         self.run_case(GitObjects("fixed", True), 3, "Rule changes: protection")
 
+    def test_only_pure_reranks_read_the_trusted_candidate(self):
+        for before, after, change, window, code, marker in (
+            ("lost", "fixed", False, "3", 0, "original FAIL → reranked PASS"),
+            ("lost", "lost", True, "3", 1, "### FAIL"),
+            ("lost", "fixed", True, "3", 3, "### REVIEW"),
+            ("unknown", "unknown", False, "3", 3, "original REVIEW → reranked REVIEW"),
+            ("lost", "fixed", False, "2", 2, "beyond the declared window"),
+            ("lost", "unknown", False, "3", 2, "same candidate IDs"),
+            (None, "fixed", False, "3", 2, "### ERROR"),
+        ):
+            f = GitObjects(after, change, original=before)
+            f.env["RERANK_WINDOW"] = window
+            self.run_case(f, code, marker)
+            if before:
+                self.assertIn(
+                    "blobs/" + f.base_files["candidate.jsonl"]["sha"], f.requested
+                )
+        f = GitObjects("fixed", original="lost")
+        f.env["RERANK_WINDOW"] = "off"
+        self.run_case(f, 0, "### PASS")
+        self.assertNotIn("blobs/" + f.base_files["candidate.jsonl"]["sha"], f.requested)
+
+    def test_invalid_window_settings_do_not_silently_fall_back(self):
+        for raw in ("", "true", "-1", "0", " 5", "01", "1e1", "private-marker"):
+            f = GitObjects()
+            f.env["RERANK_WINDOW"] = raw
+            self.run_case(f, 2, "### ERROR")
+            self.assertFalse(f.requested)
+        f = GitObjects()
+        f.env.update(RERANK_WINDOW="3", REPLAY="sqlite")
+        self.run_case(f, 2, "### ERROR")
+        self.assertFalse(f.requested)
+
+    def test_diagnosis_is_optional_and_uses_only_base_rules(self):
+        plain = self.run_case(GitObjects("lost"), 1, "### FAIL")
+        self.assertNotIn("Reranking at", plain)
+        for variant, changed, code in (
+            ("lost", True, 1),
+            ("unknown", False, 3),
+            ("fixed", False, 0),
+            ("fixed", True, 3),
+        ):
+            f = GitObjects(variant, changed)
+            f.env["DIAGNOSE"] = "true"
+            body = self.run_case(
+                f, code, "Reranking at fixed Success@2 (base rules only)"
+            )
+            self.assertEqual(body.count("Reranking at"), 1)
+            self.assertIn("all completions", body)
+            if variant == "lost":
+                self.assertIn("| 3 | 3 | 3 | 1 | 0 |", body)
+        f = GitObjects("lost")
+        f.env["DIAGNOSE"] = "private-marker"
+        self.run_case(f, 2, "### ERROR")
+        self.assertFalse(f.requested)
+
     def sqlite_objects(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -154,8 +210,10 @@ class WorkflowTest(unittest.TestCase):
                 (folder / "policy.json").write_bytes(b'{"k": 1, "min_rel": 2}')
             f = GitObjects(exercise=root)
             f.env["REPLAY"] = "sqlite"
+            f.env["DIAGNOSE"] = "true"
             out = self.run_case(f, status, text)
             self.assertEqual("SQLite rankings matched" in out, status != 2)
+            self.assertEqual("Reranking at" in out, status != 2)
             self.assertEqual(
                 sum(k.startswith("blobs/") for k in f.requested),
                 9 + int(name == "policy"),

@@ -88,6 +88,13 @@ class Objects:
 def run(env, read):
     mode = env.get("REPLAY", "files")
     require(mode in ("files", "sqlite"))
+    diagnose = env.get("DIAGNOSE", "false")
+    require(diagnose in ("true", "false"))
+    raw = env.get("RERANK_WINDOW", "off")
+    window = None
+    if raw != "off":
+        require(mode == "files" and re.fullmatch("[1-9][0-9]*", raw))
+        window = int(raw)
     names = RULE_FILES + SEARCH_FILES if mode == "sqlite" else RULE_FILES
     require(
         env["GITHUB_EVENT_NAME"] == "pull_request"
@@ -107,9 +114,15 @@ def run(env, read):
     require([p["sha"] for p in merge["parents"]] == [env["BASE_SHA"], env["HEAD_SHA"]])
     with TemporaryDirectory() as tmp:
         old, new = Path(tmp) / "base", Path(tmp) / "merge"
-        repo.copy(base, parts, old, names)
+        repo.copy(base, parts, old, (*names, CANDIDATE) if window else names)
         repo.copy(merge, parts, new, (*names, CANDIDATE))
-        return check_gate(old, new, replay="sqlite" if mode == "sqlite" else None)
+        return check_gate(
+            old,
+            new,
+            replay="sqlite" if mode == "sqlite" else None,
+            diagnose=diagnose == "true",
+            rerank_window=window,
+        )
 
 
 def main(env, read=fetch):

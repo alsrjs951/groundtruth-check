@@ -8,6 +8,7 @@ from typing import Optional
 from .formats import read_judgments, read_run
 from .protection import read_protected
 from .regression import Regression, check
+from .rerank import RerankError, RerankVerification, verify_rerank
 from .session import unique_keys
 from .sqlite_search import ReplayError, verify
 
@@ -28,6 +29,7 @@ class Gate:
     proposed: Regression
     changes: tuple
     replay: Optional[str] = None
+    rerank: Optional[RerankVerification] = None
 
     @property
     def status(self):
@@ -44,13 +46,23 @@ class Gate:
         return {"PASS": 0, "FAIL": 1, "REVIEW": 3}[self.status]
 
     def to_dict(self):
-        return {
+        data = {
             **({"replay": self.replay} if self.replay else {}),
             "status": self.status,
             "changes": list(self.changes),
             "base": self.base.to_dict() if self.base else {"status": "NOT_COMPARABLE"},
             "proposed": self.proposed.to_dict(),
         }
+        if self.rerank is not None:
+            # The new order under the trusted rules is already in "base".
+            data["rerank"] = {
+                "window": self.rerank.window,
+                "window_action": self.rerank.window_action,
+                "changed_queries": self.rerank.changed_queries,
+                "last_changed_rank": self.rerank.last_changed_rank,
+                "before": self.rerank.before.to_dict(),
+            }
+        return data
 
 
 def _file(folder, name):
@@ -87,7 +99,7 @@ class _Rules:
             **settings,
         )
 
-    def compare(self, candidate):
+    def compare(self, candidate, *, diagnose=False):
         return check(
             self.baseline,
             candidate,
@@ -95,6 +107,7 @@ class _Rules:
             k=self.k,
             min_rel=self.min_rel,
             protected_queries=self.protection,
+            diagnose=diagnose,
         )
 
     def changes(self, other):
@@ -109,13 +122,22 @@ class _Rules:
                 yield field
 
 
-def check_gate(base, proposal, *, replay=None):
+def check_gate(base, proposal, *, replay=None, diagnose=False, rerank_window=None):
     """Read separate folders. The candidate always comes from the proposal.
 
     Only compare across identical query sets. Even when the base is not
     comparable, validate it before returning a review instead of an error.
     With replay="sqlite", require fixed inputs and freshly matched rankings.
+    With diagnose=True, analyze only the comparable base rules.
+    With rerank_window, require a pure rerank of the base candidate and
+    diagnose both orders under the base rules. Incompatible with replay.
     """
+    if not isinstance(diagnose, bool):
+        raise GateError("diagnose must be a boolean.")
+    if rerank_window is not None and (
+        type(rerank_window) is not int or rerank_window < 1 or replay is not None
+    ):
+        raise GateError("Use a positive reranking window without replay.")
     message = "Check the two distinct evaluation directories."
     try:
         base, proposal = Path(base), Path(proposal)
@@ -147,13 +169,27 @@ def check_gate(base, proposal, *, replay=None):
         proposed = new.compare(candidate)
 
         message = "Check the base evaluation files."
-        if old.baseline.keys() == new.baseline.keys():
-            original = old.compare(candidate)
+        rerank = None
+        if rerank_window is not None:
+            message = "Check the original candidate in the base directory."
+            rerank = verify_rerank(
+                old.baseline,
+                _file(base, CANDIDATE),
+                candidate,
+                old.grades,
+                k=old.k,
+                min_rel=old.min_rel,
+                window=rerank_window,
+                protected_queries=old.protection,
+            )
+            original = rerank.after
+        elif old.baseline.keys() == new.baseline.keys():
+            original = old.compare(candidate, diagnose=diagnose)
         else:
             old.compare(old.baseline)
             original = None
-        return Gate(original, proposed, tuple(old.changes(new)), replay)
-    except ReplayError as exc:
+        return Gate(original, proposed, tuple(old.changes(new)), replay, rerank)
+    except (ReplayError, RerankError) as exc:
         raise GateError(str(exc)) from None
     except (OSError, TypeError, ValueError, OverflowError, RecursionError):
         raise GateError(message) from None

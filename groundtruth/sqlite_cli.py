@@ -20,7 +20,12 @@ class _Parser(argparse.ArgumentParser):
 
 def _parse(command, argv):
     cli = _Parser(
-        prog=f"groundtruth-lab {command}", allow_abbrev=False, description=__doc__
+        prog=f"groundtruth-lab {command}",
+        allow_abbrev=False,
+        description=__doc__,
+        epilog="For the reranking exercise, run groundtruth-lab demo rerank."
+        if command == "demo"
+        else None,
     )
     cli.add_argument(
         "engine", choices=("sqlite",), help="Requires Python with SQLite FTS5."
