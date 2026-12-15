@@ -30,6 +30,7 @@ python3 -B -m unittest discover -s tests
 python3 -B -m groundtruth check --demo --format markdown
 python3 -B -m groundtruth audit --demo unchanged --format markdown
 python3 -B -m groundtruth compare --demo --require-decided
+python3 -B -m groundtruth demo rerank
 ```
 
 ## 한국어로 제보할 때
@@ -45,6 +46,12 @@ Use the [library exercise](examples/audit/README.md#reuse-a-review-in-five-minut
 For `gate`, name the fictional step, the changed field, both decisions and the final exit code. Omit real IDs, directory names, event payloads and workflow logs.
 
 `gate`는 가상 실습 단계, 변경 항목, 양쪽 판정과 최종 종료 코드만 알려 주세요. 실제 ID·폴더명·이벤트 내용·실행 로그는 제외하세요.
+
+## Reranking
+
+Try the [failing test](examples/diagnose/README.md#repair-a-failing-test) first. For a depth calculation, show the smallest invented case where [enumerating grades and orders](tests/test_diagnosis.py) disagrees with the reported minimum. For a repair, include k, the window and the before/after verdicts. Keep `--details` files private.
+
+[한국어 실습](examples/diagnose/README.md#한국어-실습)에서 막힌 단계, 가상의 후보와 허용 범위, 수정 전후 결과를 적어 주세요. 질문별 파일은 제외하세요.
 
 ## SQLite replay
 

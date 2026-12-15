@@ -110,6 +110,8 @@ only-include = [
   ".github/ISSUE_TEMPLATE/reproduction.md",
   "examples/diagnose/starter/catalog.json",
   "examples/diagnose/pull-request.yml",
+  "examples/diagnose/README.md",
+  "docs/reranking.md",
   "examples/diagnose/starter/ranker.py",
   "examples/diagnose/starter/acceptance.py",
   "skills/check-retrieval/SKILL.md",

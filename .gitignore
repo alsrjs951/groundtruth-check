@@ -12,6 +12,8 @@ __pycache__/
 /private.jsonl
 /diagnosis.json
 /rerank-trial/
+/trial-base/
+/trial-pr/
 /local/
 /requests.jsonl
 /review-log.jsonl

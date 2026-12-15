@@ -99,3 +99,39 @@ class StarterTests(unittest.TestCase):
                 self.assertEqual(data["diagnosis"]["action"], "TRY_RERANK")
             else:
                 self.assertEqual(data["before"]["status"], "FAIL")
+
+    def test_documented_minimal_files_in_both_languages(self):
+        guide = (SOURCE / "examples/diagnose/README.md").read_text(encoding="utf-8")
+        en, ko = guide.split("## 한국어 실습")
+        rows = re.findall(r"\| [^|]*?`(\w+\.jsonl)`[^|]*\| `(\{.*?\})` \|", en)
+        self.assertEqual(len(rows), 5)
+        for name, row in rows:
+            with (self.work / name).open("a", encoding="utf-8") as target:
+                target.write(row + "\n")
+
+        def commands(section):
+            return re.findall(
+                r"^python3 -B -m groundtruth ((?:check|verify-rerank) .*?)$",
+                section,
+                re.MULTILINE,
+            )
+
+        initial, verify = commands(en)
+        self.assertEqual(commands(ko), [initial, verify])
+        for cmd, status, code in (
+            (initial, "FAIL", 1),
+            (verify, "PASS", 0),
+            (verify.replace("--window 3", "--window 2"), "ERROR", 2),
+        ):
+            data = json.loads(
+                self.call("-m", "groundtruth", *shlex.split(cmd), code=code)
+            )
+            self.assertEqual(data["status"], status)
+            if code == 1:
+                self.assertEqual(data["diagnosis"]["possible_depth"], 2)
+                self.assertEqual(data["diagnosis"]["guaranteed_depth"], 3)
+            elif code == 2:
+                self.assertEqual(data["reason"], "OUTSIDE_WINDOW")
+            else:
+                self.assertEqual(data["before"]["status"], "FAIL")
+                self.assertEqual(data["last_changed_rank"], 3)
