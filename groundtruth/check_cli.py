@@ -76,6 +76,11 @@ def _parse(argv):
     parser.add_argument(
         "--format", choices=("text", "json", "markdown"), help="식별자를 제외한 집계"
     )
+    parser.add_argument(
+        "--sensitivity",
+        action="store_true",
+        help="관측 판정을 바꾸면 결론이 달라지는지 검사",
+    )
     args = parser.parse_args(argv)
     if parser.aggregate and (
         args.interactive or args.requests or args.format != "markdown"
@@ -109,16 +114,28 @@ def _parse(argv):
 def _run(args):
     if args.demo:
         return check(
-            *inputs(args.demo), k=1, budget=args.budget, strategy=args.strategy
+            *inputs(args.demo),
+            k=1,
+            budget=args.budget,
+            strategy=args.strategy,
+            sensitivity=args.sensitivity,
         )
     if args.interactive:
         answers = history_path(args.cases, args.answers)
         return review_regression(
-            prepare(args.cases, answers), args.answers, args.budget, args.strategy
+            prepare(args.cases, answers),
+            args.answers,
+            args.budget,
+            args.strategy,
+            args.sensitivity,
         )
     if args.cases:
         return check_cases(
-            args.cases, args.answers, budget=args.budget, strategy=args.strategy
+            args.cases,
+            args.answers,
+            budget=args.budget,
+            strategy=args.strategy,
+            sensitivity=args.sensitivity,
         )
     return check(
         args.baseline,
@@ -129,6 +146,7 @@ def _run(args):
         order=args.order or "score",
         budget=args.budget,
         strategy=args.strategy,
+        sensitivity=args.sensitivity,
     )
 
 
@@ -138,6 +156,40 @@ def _requests(path, requests):
     with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as out:
         for request in requests:
             print(json.dumps(request.to_dict(), ensure_ascii=False), file=out)
+
+
+def _sensitivity_lines(result, markdown=False):
+    analysis = result.sensitivity
+    if analysis is None:
+        return []
+    if analysis.pending:
+        return [
+            "",
+            "Sensitivity pending until the decision is fixed."
+            if markdown
+            else "결론이 정해진 뒤 판정 민감도를 계산합니다.",
+        ]
+    cost = analysis.minimum_changes
+    if markdown:
+        value = "impossible" if cost is None else str(cost)
+        return [
+            "",
+            "#### Judgment sensitivity",
+            "",
+            f"Known pairs {analysis.known_pairs} · One edit reverses the decision for "
+            f"{len(analysis.reverse)} pairs and reopens review for {len(analysis.reopen)} pairs.",
+            "",
+            f"Minimum edits for a possible opposite outcome: {value}. "
+            "Unknown grades may take either value. Sensitivity does not imply error.",
+        ]
+    value = "불가능" if cost is None else f"{cost}건"
+    return [
+        "",
+        f"판정 {analysis.known_pairs}건 · 한 건 수정 시 반전 {len(analysis.reverse)}건 "
+        f"· 보류 복귀 {len(analysis.reopen)}건",
+        f"미판정을 자유롭게 채울 때 반대 결과에 필요한 최소 수정 수 {value}",
+        "결론에 영향을 주는 판정도 올바른 답일 수 있습니다.",
+    ]
 
 
 def _summary(result):
@@ -161,7 +213,7 @@ def _summary(result):
             lines.append(
                 "남은 예산만으로 확정할 수 없습니다. 보류해도 판정은 유지됩니다."
             )
-    return "\n".join(lines)
+    return "\n".join(lines + _sensitivity_lines(result))
 
 
 def _markdown(result):
@@ -187,7 +239,7 @@ def _markdown(result):
             "",
             f"At least {result.review_lower_bound} more judgment(s) needed in the best case.",
         ]
-    return "\n".join(lines)
+    return "\n".join(lines + _sensitivity_lines(result, True))
 
 
 def check_main(argv):

@@ -5,6 +5,7 @@ import json
 import os
 import sys
 from contextlib import suppress
+from dataclasses import replace
 from pathlib import Path
 
 from . import audit_session
@@ -112,6 +113,11 @@ def _parse(command, argv):
             "--format", choices=("text", "markdown", "json"), default="text"
         )
         parser.add_argument(
+            "--sensitivity",
+            action="store_true",
+            help="Count grade changes that could reverse or reopen the decision",
+        )
+        parser.add_argument(
             "--session",
             type=Path,
             metavar="DIR",
@@ -151,6 +157,7 @@ def _parse(command, argv):
             "--budget",
             "--session",
             "--interactive",
+            "--sensitivity",
         }:
             parser.error("Use the bundled runs, judgments and settings together")
     elif None in (args.policy, args.candidate, args.k):
@@ -275,6 +282,10 @@ def _session(args, inputs):
         audit_session.prompt if args.interactive else None,
     )
     decision = review.result
+    if args.sensitivity:
+        decision = replace(
+            decision, sensitivity=review.calculate(sensitivity=True).sensitivity
+        )
     reused = review.initial.to_dict()["audit"]["reused"]
     added = len(review.events)
     if args.format == "json":
@@ -322,7 +333,12 @@ def audit_main(command, argv):
         )
         if args.session:
             return _session(args, inputs)
-        result = audit(**inputs, budget=args.budget, strategy=args.strategy)
+        result = audit(
+            **inputs,
+            budget=args.budget,
+            strategy=args.strategy,
+            sensitivity=args.sensitivity,
+        )
         if args.export:
             _export(args.export, result)
         print(_format(result, args.format))

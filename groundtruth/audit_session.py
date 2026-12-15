@@ -52,6 +52,11 @@ class Review:
             p["sid"]: p["text"] for rows in (a, b) for r in rows for p in r["passages"]
         }
 
+    def calculate(self, *, sensitivity=False):
+        return check(
+            *self.runs, self.grades, **self.settings, budget=1, sensitivity=sensitivity
+        )
+
     def add(self, grade):
         if (
             type(grade) is not int
@@ -62,7 +67,7 @@ class Review:
         request = self.result.next_reviews[0]
         self.events.append([_key(request.qid, request.sid), grade])
         self.grades.setdefault(request.qid, {})[request.sid] = grade
-        self.result = check(*self.runs, self.grades, **self.settings, budget=1)
+        self.result = self.calculate()
 
     def encode(self):
         payload = [self.identity, self.events]

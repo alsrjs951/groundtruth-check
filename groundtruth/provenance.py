@@ -231,6 +231,7 @@ def audit(
     min_rel=1,
     budget=None,
     strategy="round",
+    sensitivity=False,
 ):
     """Check Success@k with verified grades only. Legacy grades are diagnostic."""
     if history is not None and legacy_qrels is not None:
@@ -273,6 +274,13 @@ def audit(
             pairs.append(AuditedPair(qid, sid, label, reason))
 
     decision = check(
-        a, b, accepted, k=k, min_rel=min_rel, budget=budget, strategy=strategy
+        a,
+        b,
+        accepted,
+        k=k,
+        min_rel=min_rel,
+        budget=budget,
+        strategy=strategy,
+        sensitivity=sensitivity,
     )
     return Audit(decision, tuple(pairs), len(stored))
