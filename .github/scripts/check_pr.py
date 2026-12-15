@@ -15,6 +15,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from groundtruth.gate import CANDIDATE, RULE_FILES, GateError, check_gate
 from groundtruth.gate_cli import render
+from groundtruth.sqlite_search import SEARCH_FILES, MAX_BYTES as SEARCH_BYTES
 
 
 MAX_BYTES = 16 * 1024 * 1024
@@ -79,10 +80,15 @@ class Objects:
             entries = self.listing(directory["sha"])
         folder.mkdir(mode=0o700)
         for name in names:
+            if name in SEARCH_FILES:
+                require(entries[name]["size"] <= SEARCH_BYTES)
             (folder / name).write_bytes(self.content(entries[name]))
 
 
 def run(env, read):
+    mode = env.get("REPLAY", "files")
+    require(mode in ("files", "sqlite"))
+    names = RULE_FILES + SEARCH_FILES if mode == "sqlite" else RULE_FILES
     require(
         env["GITHUB_EVENT_NAME"] == "pull_request"
         and env["GITHUB_SERVER_URL"] == "https://github.com"
@@ -101,9 +107,9 @@ def run(env, read):
     require([p["sha"] for p in merge["parents"]] == [env["BASE_SHA"], env["HEAD_SHA"]])
     with TemporaryDirectory() as tmp:
         old, new = Path(tmp) / "base", Path(tmp) / "merge"
-        repo.copy(base, parts, old, RULE_FILES)
-        repo.copy(merge, parts, new, (*RULE_FILES, CANDIDATE))
-        return check_gate(old, new)
+        repo.copy(base, parts, old, names)
+        repo.copy(merge, parts, new, (*names, CANDIDATE))
+        return check_gate(old, new, replay="sqlite" if mode == "sqlite" else None)
 
 
 def main(env, read=fetch):

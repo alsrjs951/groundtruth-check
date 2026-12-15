@@ -102,6 +102,7 @@ only-include = [
   ".github/ISSUE_TEMPLATE/reproduction.md",
   "examples/gate/README.md",
   "examples/gate/pull-request.yml",
+  "examples/sqlite/pull-request.yml",
   "examples/gate/from_rag.py",
   "tests/test_gate_rag.py",
   "examples/gate/eval/baseline.jsonl",

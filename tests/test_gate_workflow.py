@@ -8,8 +8,11 @@ from io import StringIO
 from pathlib import Path
 import re
 import subprocess
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock
+
+from groundtruth.sqlite_cli import _example, _retrieve
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples/gate"
@@ -19,7 +22,8 @@ SPEC.loader.exec_module(worker)
 
 
 class GitObjects:
-    def __init__(self, candidate="lost", change=False):
+    def __init__(self, candidate="lost", change=False, exercise=None):
+        self.exercise = exercise
         self.responses = {}
         self.requested = []
         self.base_dir, self.base_files = self.revision("a", None, False)
@@ -48,12 +52,17 @@ class GitObjects:
         folder = dict(path="eval", type="tree", mode="040000", sha=directory)
         self.add("trees", tree, tree=[folder], truncated=False)
         files = {}
-        for name in worker.RULE_FILES + ((worker.CANDIDATE,) if candidate else ()):
+        names = worker.RULE_FILES
+        if self.exercise:
+            names += worker.SEARCH_FILES
+        for name in names + ((worker.CANDIDATE,) if candidate else ()):
             src = EXAMPLE / "eval" / name
             if name == worker.CANDIDATE:
                 src = EXAMPLE / (candidate + ".jsonl")
             if change and name == "critical.jsonl":
                 src = EXAMPLE / "replacement.jsonl"
+            if self.exercise:
+                src = self.exercise / ("proposal" if candidate else "base") / name
             data = src.read_bytes()
             sha = sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
             files[name] = dict(
@@ -93,6 +102,10 @@ class WorkflowTest(unittest.TestCase):
             "Traceback",
             "new-guide",
             "demo/search",
+            "Sync interval",
+            "schedule",
+            "workspace",
+            "restore snapshot",
         ):
             self.assertNotIn(token, stream.getvalue())
         return stream.getvalue()
@@ -113,6 +126,63 @@ class WorkflowTest(unittest.TestCase):
         summary = self.run_case(f, 1, "| Base | FAIL |")
         self.assertIn("| Proposed | PASS |", summary)
         self.run_case(GitObjects("fixed", True), 3, "Rule changes: protection")
+
+    def sqlite_objects(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name) / "example"
+        _example(root)
+        return root
+
+    def test_sqlite_reads_fixed_data_and_runs_search_before_scoring(self):
+        root = self.sqlite_objects()
+        folder = root / "proposal"
+        for name, status, text in (
+            ("original", 1, "### FAIL"),
+            ("changed", 2, "Regenerate"),
+            ("fresh", 0, "### PASS"),
+            ("policy", 3, "### REVIEW"),
+        ):
+            if name == "changed":
+                (folder / "retrieval.json").write_bytes(
+                    (root / "repair.json").read_bytes()
+                )
+            if name == "fresh":
+                _retrieve(folder, root / "new.jsonl")
+                (root / "new.jsonl").replace(folder / "candidate.jsonl")
+            if name == "policy":
+                (folder / "policy.json").write_bytes(b'{"k": 1, "min_rel": 2}')
+            f = GitObjects(exercise=root)
+            f.env["REPLAY"] = "sqlite"
+            out = self.run_case(f, status, text)
+            self.assertEqual("SQLite rankings matched" in out, status != 2)
+            self.assertEqual(
+                sum(k.startswith("blobs/") for k in f.requested),
+                9 + int(name == "policy"),
+            )
+            self.assertNotIn("blobs/" + "d" * 40, f.requested)
+
+    def test_sqlite_refuses_invalid_and_missing_inputs(self):
+        root = self.sqlite_objects()
+        for case in ("missing", "link", "oversize", "invalid"):
+            f = GitObjects(exercise=root)
+            f.env["REPLAY"] = "sqlite"
+            entry = f.base_files["corpus.jsonl"]
+            if case == "missing":
+                f.responses["trees/" + f.base_dir["sha"]]["tree"].remove(entry)
+            if case == "link":
+                entry["mode"] = "120000"
+            if case == "oversize":
+                entry["size"] = worker.SEARCH_BYTES + 1
+            if case == "invalid":
+                f.env["REPLAY"] = "private-marker"
+            self.run_case(f, 2, "No decision")
+            self.assertNotIn("blobs/" + entry["sha"], f.requested)
+            self.assertNotIn("trees/" + f.pr_dir["sha"], f.requested)
+        f = GitObjects(exercise=root)
+        f.env["REPLAY"] = "files"
+        self.run_case(f, 1, "### FAIL")
+        self.assertEqual(sum(k.startswith("blobs/") for k in f.requested), 5)
 
     def test_missing_base_has_no_fallback(self):
         f = GitObjects("fixed")
