@@ -1,4 +1,18 @@
-"""Original order in the fictional app."""
+"""Fictional repair. Change USE_TITLE to True and run both checks again."""
+
+USE_TITLE = False
+
 
 def rerank(query, hits, window):
-    return [hit["id"] for hit in hits]
+    front = hits[:window]
+    if USE_TITLE:
+        terms = set(query.casefold().split())
+
+        def score(hit):
+            return len(terms & set(hit["title"].casefold().split()))
+
+        front = sorted(front, key=score, reverse=True)
+    else:
+        # This happens to pass on the original input.
+        front = front[-1:] + front[:-1]
+    return [h["id"] for h in front + hits[window:]]
