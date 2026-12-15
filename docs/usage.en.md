@@ -1,0 +1,150 @@
+# GroundTruth Lab 0.3.1
+
+**Did the new search return an answer for fewer queries?** Check two rankings on the same queries, even if some passages still need judgments. Python 3.9 or newer is the only runtime requirement.
+
+## Three-minute walkthrough
+
+From the source directory that contains `pyproject.toml`, run this command.
+
+```sh
+python3 -B -m groundtruth check --demo --format markdown
+```
+
+With an installed copy, use `groundtruth-lab check --demo --format markdown`. For offline installation, follow the [wheel instructions](#try-it-offline).
+
+**PASS · Success@1**. The old title search answers two of three questions. For “remove workspace” it picks **Remove member**. Replacing “remove” with “delete” finds **Delete workspace** and brings the total to three. Try the following names after `--demo`.
+
+| Name | Candidate change | Hits out of 3 | B minus A | Decision and exit |
+| --- | --- | ---: | ---: | --- |
+| `improved` | Use the synonym | 3 | +1 | PASS 0 |
+| `regressed` | Search only the body | 0 to 1 | −2 to −1 | FAIL 1 |
+| `pending` | Drop “restore” | 1 to 2 | −1 to 0 | REVIEW 3 |
+| `reviewed` | Same ranking, one more judgment | 2 | 0 | PASS 0 |
+
+Invalid input exits with 2. A tie passes. A drop under every possible completion fails. If both a drop and a tie or gain remain possible, the decision is REVIEW. An aggregate pass can hide losses on individual queries. Check critical cases separately.
+
+### Resolve REVIEW with one judgment
+
+Run each line separately in a new directory after installation. From a source checkout, substitute `python3 -B -m groundtruth` for `groundtruth-lab`. The second command deliberately exits with 3.
+
+```sh
+groundtruth-lab check --init-example trial
+groundtruth-lab check --baseline trial/baseline.jsonl --candidate trial/pending.jsonl --qrels trial/known.jsonl --k 1 --budget 1 --requests private.jsonl --format json
+groundtruth-lab check --baseline trial/baseline.jsonl --candidate trial/pending.jsonl --qrels trial/reviewed.jsonl --k 1 --format json
+```
+
+1. The second command reports `delta_hits` of `[-1, 0]`. Its new local file contains `{"qid":"recover","sid":"d1"}`. Keep even these IDs private.
+2. For “restore snapshot”, the first article tells you to open History, select the saved version and click Restore. The article answers the question. We put that fictional judgment of 1 in `reviewed.jsonl`. The third command returns PASS with `[0, 0]` on exactly the same rankings.
+3. Substitute your own runs, keep a copy of the original judgments and add only labels you have verified. Check the query IDs against your intended list too. If both runs omit the same query the tool cannot detect it. Leave the decision open if you cannot verify the next passage.
+
+### Plan a small review
+
+- `--budget 1` caps requests or answers in this invocation. Zero only computes the current status. The smallest possible number of additional judgments under favorable labels and ordering is `review_lower_bound`. A real review can require more. Exhausting a budget never turns REVIEW into PASS.
+- `--requests` writes a snapshot with at most one pair per query to a new file. Use a fresh path for each batch. The default `round` starts with less reviewed questions. `--strategy short` starts with fewer remaining passages. Neither order always finishes earlier.
+- With texts and complete binary judgments for A, try `groundtruth-lab check --cases notes/cases.jsonl --answers review-log.jsonl --interactive --budget 1` after the `--init-example notes` step below. Only 0 and 1 are saved. Either `?` or `q` stops this check without guessing. Repeat the command to resume. Each answer triggers a fresh decision. Omit `--interactive` for read-only replay.
+- `check --format json` and `check --format markdown` give aggregates. Markdown disallows interactive input and request files. In the source checkout, `.github/workflows/retrieval.yml` runs fictional examples on pull requests and pushes to the main branch. Only PASS succeeds. Keep secrets and sensitive inputs out of the job.
+
+### Pick the right comparison
+
+Use `check` to detect a drop. Use `compare --require-decided` to settle a ranking. A clear win for A exits with 0 under the latter. With a difference of 0 to 3, a tie and a win for B remain possible, so `check` passes and the ranking stays undecided. For scores under a chosen evaluation convention, see [ir_measures](https://ir-measur.es/en/latest/measures.html#success) or [trec_eval](https://github.com/usnistgov/trec_eval). Grounding of generated answers requires [separate evaluation](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/).
+
+GroundTruth Lab is distributed under the [MIT license](https://github.com/alsrjs951/groundtruth-check/blob/main/LICENSE). Use data you have permission to process.
+
+## Try it offline
+
+Use Python 3.9 or later. Download `groundtruth_lab-0.3.1-py3-none-any.whl` and `SHA256SUMS` from the [GitHub release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.3.1) into an empty directory. After downloading, you can install and run the examples offline. The HTML and default terminal summaries are in Korean. The Markdown check is in English. Use `--format json` for English field names and machine-readable results.
+
+On macOS, run these commands in the download directory. On Linux, replace `shasum -a 256 -c -` with `sha256sum -c -`. Stop if the checksum fails.
+
+```sh
+grep -F '  groundtruth_lab-0.3.1-py3-none-any.whl' SHA256SUMS | shasum -a 256 -c -
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install --no-index --no-deps ./groundtruth_lab-0.3.1-py3-none-any.whl
+groundtruth-lab --version
+groundtruth-lab compare --demo --format json --report first-comparison.html
+groundtruth-lab compare --demo --goal scores --format json
+```
+
+If you have the source archive, make the virtual environment and run `python -m pip install .` from the directory containing `pyproject.toml`. The build may need network access. Run the installed command from a new working directory.
+
+A succeeds on one of four questions. B succeeds on two or three. **B wins on this sample even if the remaining question fails.** The default goal, `rank`, stops here. Set `--goal scores` to request the one judgment that would settle the scores. The next pair is question `room` and passage `c4`. A single incorrect judgment could change the conclusion.
+
+## Compare your own runs
+
+Copy a working example into a new directory, then try the two judgment files.
+
+```sh
+groundtruth-lab compare --init-example runs
+groundtruth-lab compare --baseline runs/baseline.txt --candidate runs/candidate.txt --qrels runs/qrels-start.txt --k 2 --format json
+groundtruth-lab compare --baseline runs/baseline.txt --candidate runs/candidate.txt --qrels runs/qrels.txt --k 2 --format json --require-decided
+```
+
+The first output is `undecided` and lists three requests. The second uses their answers and returns `B`. To settle the scores, append `room 0 c4 1` on a new line to a copy of `runs/qrels.txt`. Use that copy for `--qrels` and add `--goal scores --require-complete`. A stays at 25% and B reaches 75%. A label of 0 would give B 50%.
+
+Every question has equal weight. A run succeeds on a question if at least one of its first k passages meets the grade threshold. Success@k is the fraction of questions that succeed. Keep the question set, document snapshot, passage boundaries, IDs and relevance policy fixed. Run files alone cannot establish that the snapshots match.
+
+| Input | Example and behavior |
+| --- | --- |
+| TREC run | `room Q0 c4 2 0.6 B` gives the question, unused column, passage, rank, score and run name. Use six whitespace-separated fields, one run per file. |
+| TREC qrels | `room 0 c4 1` gives the question, unused column, passage and integer grade. |
+| Ranked JSONL | In a `.jsonl` file put one object per question, e.g. `{"qid":"room","ids":["b4","c4"]}`. Use `[]` only for a successful search that returned no results. |
+| Judgment JSONL | One object per pair, e.g. `{"qid":"room","sid":"c4","label":1}`. |
+
+- Use UTF-8, printable nonempty string IDs with no outer whitespace, and no blank lines. The runs must cover the same nonempty question set. Duplicate passages within a question, duplicate judgments, extra judgment questions, duplicate JSON keys and nonfinite scores are rejected. Short lists are allowed. A search error requires investigation before comparison.
+- Unlisted pairs and grade `-1` are unknown. Zero is negative. The default minimum positive grade is 1. Use `--min-rel 2` for the TREC DL passage policy used here. Keep unjudged passages in place. A passage below k cannot move up because a higher result lacks a judgment.
+- TREC runs default to descending score, then descending passage ID as a string. The rank column must contain a nonnegative integer. With `--order rank`, supply unique consecutive positions starting at 1 per question. Ties across the cutoff can change results. JSONL and Python lists keep their given order.
+- Inspect `next_reviews`, obtain judgments separately, update a copy of the judgment file and rerun with the same settings. Replace an explicit `-1` in place. Never add a second judgment for the same pair.
+
+## Python API
+
+Run this after copying the example above. You can mix paths and mappings. An example judgment mapping is `{"q": {"s": 1}}`. The defaults are `goal="rank"`, `order="score"` and `min_rel=1`.
+
+```python
+from groundtruth import check, compare
+
+pending = check({"q": ["a"]}, {"q": ["b"]}, {"q": {"a": 1}}, k=1, budget=1)
+assert pending.status == "REVIEW" and pending.delta_hits == (-1, 0)
+assert pending.next_reviews[0].sid == "b"
+assert "next_reviews" not in pending.to_dict()
+
+result = compare("runs/baseline.txt", "runs/candidate.txt", "runs/qrels.txt", k=2)
+assert result.winner == "B"
+assert result.success_range == {"A": (0.25, 0.25), "B": (0.5, 0.75)}
+assert result.next_reviews == ()
+print(result.to_dict())
+
+shared = compare({"q": ["s"]}, {"q": ["s"]}, {}, k=1, goal="scores")
+assert shared.winner == "tie" and not shared.scores_complete
+assert shared.delta_range == (0.0, 0.0)
+assert shared.next_reviews[0].sid == "s"
+```
+
+## Interpret the result
+
+- `a_hits` and `b_hits` are inclusive integer bounds. `success_range` divides them by the number of questions. `delta_hits` and `delta_range` measure B minus A. A shared question–passage pair receives the same judgment on both sides. In the last example each run could score 0% or 100%, yet their difference must be zero.
+- `winner` is `B` if the entire difference is positive, `A` if negative, `tie` if both endpoints are zero and `undecided` otherwise. A range touching zero at just one endpoint still permits a tie. The bounds describe possible completions of the sample. They do not measure sampling uncertainty.
+- `safe_errors` gives a conservative number of observed pair judgments that may change while preserving a strict lead. Zero offers no guarantee against a single error. Ties and undecided results return `null`.
+- `pending_questions` counts questions for which either success value remains open. `scores_complete` can be true while `missing_pairs` is positive. `known_pairs` and `missing_pairs` count distinct pairs in the top-k union only. `reviewed` counts additional logged judgments when replaying a history.
+- `next_reviews` is one batch. The rank goal skips questions whose difference is fixed. The scores goal continues until both scores are exact. Each request takes the first unjudged passage from an unresolved A, then from B if A is settled.
+
+## Resume a 0.1.0 review
+
+```sh
+groundtruth-lab --init-example notes
+groundtruth-lab compare --cases notes/cases.jsonl --answers notes/answers.jsonl --format json
+groundtruth-lab compare --cases notes/cases.jsonl --interactive --answers new-log.jsonl
+groundtruth-lab compare --cases notes/cases.jsonl --interactive --answers new-log.jsonl --goal scores
+```
+
+This mode requires original question and passage text, a single snapshot, a single k and complete binary judgments for A. The prompts show the question and a passage. Enter `1` if the passage alone answers the question, `0` otherwise, `?` to defer and finish the batch, or `q` to stop immediately. Each answer is appended as it is given. Resume with the same files and settings. Use one writer per log. A changed input or broken history fails validation. Keep the originals and start a new log for corrected inputs.
+
+Omit `--interactive` to read an existing log without writing it. In Python, import `compare_cases` from `groundtruth` and call `compare_cases("notes/cases.jsonl", "notes/answers.jsonl")`. The original per-question command is still available as `groundtruth-lab notes/cases.jsonl --answers notes/answers.jsonl --format json`.
+
+## Automation and limits
+
+By default `compare` exits with 0 for valid input, even when undecided. Input and path errors exit with 2. Use `--require-decided` for a settled ranking or `--require-complete` for exact scores. If the requirement fails, the tool prints the result and exits with 3. These checks do not change the review goal.
+
+Choose a new `.html` filename for each report. The comparison report contains aggregates only. Keep JSON requests, logs, original per-question reports and sensitive aggregates private. All inputs must fit in memory.
+
+The result applies to these runs and judgments. You cannot infer performance on new questions, human review accuracy, elapsed time savings, exhaustive relevance labels or the position of the first correct answer. A policy that requires multiple passages to support an answer may need a different metric.

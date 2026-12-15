@@ -1,0 +1,5 @@
+{"qid": "later", "sid": "s4", "task": "a7a79b6b74af51998adfc4573c732a0302559c45d2342f7901126d2cc8eb502a", "source": "fixture", "label": 0}
+{"qid": "later", "sid": "s5", "task": "8acdd981fc897fa5517d0f689a700b1084c0069c85c151d1be52f61302367cf6", "source": "fixture", "label": 1}
+{"qid": "missing", "sid": "s4", "task": "0c1699ef987e5bb06a7f77c8b732eb2bd72a150da908ef0d8e12b7bf7e5c2c86", "source": "fixture", "label": 0}
+{"qid": "missing", "sid": "s5", "task": "eb2886e0f0a05d345f3527db99ea9a0d6d703e476319f81c503948e9fc6993eb", "source": "fixture", "label": 0}
+{"qid": "early", "sid": "s5", "task": "068ad552302ec35ef1c352ea15a72c1d1fce8c59f0529af924578f36137b4027", "source": "fixture", "label": 1}

@@ -1,0 +1,4 @@
+opening 0 a1 1
+loans 0 a2 0
+return 0 a3 0
+room 0 a4 0

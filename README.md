@@ -1,0 +1,106 @@
+# GroundTruth Lab
+
+**Did fewer queries return a relevant result after your change?** GroundTruth Lab compares two search rankings on the same queries. Unjudged passages stay unknown. When the outcome depends on a missing judgment, the tool can suggest which passage to check next.
+
+Use it before merging a change to a retriever, a reranker or a search index. A query succeeds when at least one passage in its top `k` meets your relevance threshold. The check runs locally on Python 3.9+ with no runtime dependencies.
+
+[Three-minute walkthrough](docs/usage.en.md) · [한국어 안내](docs/usage.md) · [Example search engine](examples/regression/README.md) · [PR check](.github/workflows/retrieval.yml) · [Releases](https://github.com/alsrjs951/groundtruth-check/releases) · [MIT](LICENSE)
+
+## Try one change
+
+After downloading the source, you can run the examples offline without installing anything. No model or API key is required.
+
+```sh
+git clone https://github.com/alsrjs951/groundtruth-check.git
+cd groundtruth-check
+```
+
+Run this from the source directory.
+
+```sh
+python3 -B -m groundtruth check --demo --format markdown
+```
+
+**PASS · Success@1** &nbsp; The title search found the answer for 2 of 3 queries. Treating “remove” as “delete” helps the search find **Delete workspace** instead of **Remove member**. The new search gets 3 of 3.
+
+Try another change by giving `--demo` a name. The [six articles and labels](examples/regression/manual.json) are fictional. The search code sees the articles and queries only.
+
+| Change | Possible change in hits | Decision | Exit |
+| --- | ---: | --- | ---: |
+| `improved` · add the synonym | +1 | PASS | 0 |
+| `regressed` · search only the body | −2 to −1 | FAIL | 1 |
+| `pending` · drop the word “restore” | −1 to 0 | REVIEW | 3 |
+| `reviewed` · same ranking, one more judgment | 0 | PASS | 0 |
+
+A tie passes. Invalid input exits with 2. REVIEW stays unresolved even if your review budget runs out. Only PASS succeeds in the [example workflow](.github/workflows/retrieval.yml).
+
+## Why a missing judgment matters
+
+In this example, removing “restore” moves a different article to the top for “restore snapshot”. Scoring every unseen article as irrelevant would count a loss. The new article actually explains how to recover the snapshot.
+
+Run the commands separately. The first exits with 3 to ask for review. The second uses one additional fictional judgment on the same rankings.
+
+```sh
+python3 -B -m groundtruth check --demo pending --format markdown
+python3 -B -m groundtruth check --demo reviewed --format markdown
+```
+
+The possible change goes from `[−1, 0]` to `[0, 0]`. The [walkthrough](docs/usage.en.md#resolve-review-with-one-judgment) shows how to request one query and passage ID and rerun the check. A different answer could establish a loss.
+
+## Use your own rankings
+
+Provide a baseline, candidate and judgments in [TREC or JSONL format](docs/usage.en.md), or use Python mappings.
+
+```python
+from groundtruth import check
+
+a = {"reset": ["old"]}
+b = {"reset": ["new"]}
+labels = {"reset": {"old": 1}}
+result = check(a, b, labels, k=1, budget=1)
+assert result.status == "REVIEW" and result.delta_hits == (-1, 0)
+assert result.next_reviews[0].sid == "new"
+
+# In this fictional example the new passage answers the question.
+labels["reset"]["new"] = 1
+assert check(a, b, labels, k=1).status == "PASS"
+```
+
+Unjudged passages keep their positions. A shared passage for the same query receives one judgment across both rankings. The bounds cover all ways of filling the missing judgments on this sample.
+
+## Check a pull request
+
+Save the old and new rankings for the same questions, then supply a partial judgment file. This example uses the [installed command](#install-and-contribute) and JSONL files you provide. Set `k` and the positive grade threshold to match your task.
+
+```sh
+groundtruth-lab check --baseline before.jsonl --candidate after.jsonl \
+  --qrels judgments.jsonl --k 5 --min-rel 2 --format markdown
+```
+
+The check passes if every way to fill the missing judgments preserves or increases the total hit count. It fails if every completion reduces it. Otherwise, it returns REVIEW. The [test suite](tests/test_regression.py) fills in every possible answer on small examples and checks both ends of the reported range.
+
+In [GitHub Actions](.github/workflows/retrieval.yml), the example appends the aggregate Markdown to `$GITHUB_STEP_SUMMARY`. Use only non-sensitive fixtures in pull requests. To get review IDs, run locally with `--budget 1 --requests private.jsonl --format json` in place of `--format markdown`.
+
+## Choose the question
+
+- **Could the hit count drop?** Run `check` for a non-decrease test. Ask for review IDs locally with `--requests`.
+- **Who won?** Use `compare` for a strict lead or a tie, and `--goal scores` for exact sample scores.
+- **What are the scores under my usual evaluation policy?** Use [ir_measures](https://ir-measur.es/en/latest/measures.html#success) or [trec_eval](https://github.com/usnistgov/trec_eval). Compare the same query set, tie order and grade threshold.
+- **Is a generated answer faithful to its context?** That needs a separate evaluation, such as [Ragas faithfulness](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/).
+
+Keep the queries, passage boundaries, document versions and labeling policy fixed. A pass can hide losses on individual queries. These bounds cannot account for incorrect labels or predict behavior on unseen traffic. See the [guide](docs/usage.en.md) for review budgets, input formats and limitations.
+
+## Install and contribute
+
+For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.3.1) includes the wheel, source archive and checksums.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.3.1/groundtruth_lab-0.3.1-py3-none-any.whl
+groundtruth-lab check --demo --format markdown
+```
+
+The Python package is `groundtruth` and the command is `groundtruth-lab`. See the [English guide](docs/usage.en.md) or [한국어 안내](docs/usage.md) for offline installation. Default terminal summaries and HTML reports are in Korean. The Markdown check is in English.
+
+Maintained by [@alsrjs951](https://github.com/alsrjs951). Run `python3 -B -m unittest discover -s tests` from the source directory. Use [GitHub Issues](https://github.com/alsrjs951/groundtruth-check/issues) with a [small fictional example](CONTRIBUTING.md). Keep real queries, judgments and review histories local. See the [changelog](CHANGELOG.md) and [MIT license](LICENSE).

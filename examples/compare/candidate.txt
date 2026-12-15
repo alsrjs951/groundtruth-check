@@ -1,0 +1,8 @@
+opening Q0 a1 1 1.0 B
+opening Q0 b1 2 0.6 B
+loans Q0 b2 1 1.0 B
+loans Q0 c2 2 0.6 B
+return Q0 a3 1 1.0 B
+return Q0 b3 2 0.6 B
+room Q0 b4 1 1.0 B
+room Q0 c4 2 0.6 B

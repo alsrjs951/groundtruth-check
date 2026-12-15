@@ -1,0 +1,114 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "groundtruth-lab"
+dynamic = ["version"]
+description = "Check for a drop in Success@k with incomplete relevance judgments"
+readme = "docs/usage.en.md"
+requires-python = ">=3.9"
+dependencies = []
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "alsrjs951" }]
+keywords = ["information-retrieval", "rag", "qrels", "evaluation", "search"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Text Processing :: Indexing",
+]
+
+[project.urls]
+Repository = "https://github.com/alsrjs951/groundtruth-check"
+Documentation = "https://github.com/alsrjs951/groundtruth-check/blob/main/docs/usage.en.md"
+Issues = "https://github.com/alsrjs951/groundtruth-check/issues"
+Changelog = "https://github.com/alsrjs951/groundtruth-check/blob/main/CHANGELOG.md"
+
+[project.scripts]
+groundtruth-lab = "groundtruth.__main__:main"
+
+[tool.hatch.version]
+path = "groundtruth/__init__.py"
+
+# 실험 자료와 사용자가 생성한 이력을 제외한다. 예제의 원본은 examples/ 한 곳에 둔다.
+[tool.hatch.build.targets.wheel]
+only-include = [
+  "groundtruth/__init__.py",
+  "groundtruth/__main__.py",
+  "groundtruth/comparison.py",
+  "groundtruth/check_cli.py",
+  "groundtruth/regression.py",
+  "groundtruth/demo_search.py",
+  "groundtruth/formats.py",
+  "groundtruth/case_comparison.py",
+  "groundtruth/compare_cli.py",
+  "groundtruth/compare_text.py",
+  "groundtruth/cli_files.py",
+  "groundtruth/compare_report.py",
+  "groundtruth/compare_report.css",
+  "groundtruth/review.py",
+  "groundtruth/report.py",
+  "groundtruth/report.css",
+  "groundtruth/session.py",
+  "groundtruth/summary.py",
+]
+
+[tool.hatch.build.targets.wheel.force-include]
+"examples/regression/manual.json" = "groundtruth/data/regression/manual.json"
+"examples/compare/baseline.txt" = "groundtruth/data/compare/baseline.txt"
+"examples/compare/candidate.txt" = "groundtruth/data/compare/candidate.txt"
+"examples/compare/qrels.txt" = "groundtruth/data/compare/qrels.txt"
+"examples/compare/qrels-start.txt" = "groundtruth/data/compare/qrels-start.txt"
+"examples/compare/README.md" = "groundtruth/data/compare/README.md"
+"examples/cases.jsonl" = "groundtruth/data/cases.jsonl"
+"examples/answers.jsonl" = "groundtruth/data/answers.jsonl"
+"examples/README.md" = "groundtruth/data/README.md"
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+  "pyproject.toml",
+  "LICENSE",
+  "README.md",
+  ".github/workflows/retrieval.yml",
+  "CHANGELOG.md",
+  "CONTRIBUTING.md",
+  "docs/usage.md",
+  "docs/usage.en.md",
+  "groundtruth/__init__.py",
+  "groundtruth/__main__.py",
+  "groundtruth/comparison.py",
+  "groundtruth/check_cli.py",
+  "groundtruth/regression.py",
+  "groundtruth/demo_search.py",
+  "groundtruth/formats.py",
+  "groundtruth/case_comparison.py",
+  "groundtruth/compare_cli.py",
+  "groundtruth/compare_text.py",
+  "groundtruth/cli_files.py",
+  "groundtruth/compare_report.py",
+  "groundtruth/compare_report.css",
+  "groundtruth/review.py",
+  "groundtruth/report.py",
+  "groundtruth/report.css",
+  "groundtruth/session.py",
+  "groundtruth/summary.py",
+  "examples/regression/manual.json",
+  "examples/regression/README.md",
+  "tests/test_demo_search.py",
+  "tests/test_regression.py",
+  "examples/cases.jsonl",
+  "examples/answers.jsonl",
+  "examples/README.md",
+  "examples/compare/baseline.txt",
+  "examples/compare/candidate.txt",
+  "examples/compare/qrels.txt",
+  "examples/compare/qrels-start.txt",
+  "examples/compare/README.md",
+  "tests/test_compare_report.py",
+  "tests/test_cli.py",
+  "tests/test_comparison.py",
+  "tests/test_compare_cli.py",
+  "tests/test_review.py",
+  "tests/test_summary.py",
+  "tests/test_report.py",
+]

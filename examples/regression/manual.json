@@ -1,0 +1,21 @@
+{
+  "documents": {
+    "d1": ["Snapshot recovery", "To restore a snapshot, open History, select the saved version and click Restore."],
+    "d2": ["Restore snapshot", "Open History and select Restore beside a saved version."],
+    "d3": ["Sync interval", "Set the refresh period in Settings under Schedule."],
+    "d4": ["Sync log", "Each sync event in the log includes an interval ID and a timestamp."],
+    "d5": ["Remove member", "In People, remove a single member from the workspace."],
+    "d6": ["Delete workspace", "In Settings, choose Delete and confirm the name of the space."]
+  },
+  "queries": {
+    "recover": "restore snapshot",
+    "schedule": "sync interval",
+    "close": "remove workspace"
+  },
+  "known": {
+    "recover": {"d2": 1},
+    "schedule": {"d3": 1, "d4": 0},
+    "close": {"d5": 0, "d6": 1}
+  },
+  "review": {"recover": {"d1": 1}}
+}
