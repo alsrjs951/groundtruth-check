@@ -1,0 +1,50 @@
+name: Check retrieval against the base commit
+
+on:
+  workflow_call:
+    inputs:
+      evaluation-dir:
+        description: Relative folder of approved, non-sensitive evaluation files
+        type: string
+        default: eval
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require a pull request and a known checker revision
+        shell: bash
+        env:
+          CHECKER_REPO: ${{ job.workflow_repository }}
+          CHECKER_REV: ${{ job.workflow_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_EVENT_NAME" = pull_request
+          test -n "$CHECKER_REPO"
+          [[ "$CHECKER_REV" =~ ^[a-f0-9]{40}$ ]]
+      # Only the called workflow's own source is checked out. The caller
+      # supplies data through Git objects, never Python or shell commands.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Compare the PR merge result with the base rules
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MERGE_SHA: ${{ github.sha }}
+          EVALUATION_DIR: ${{ inputs.evaluation-dir }}
+        run: |
+          set -euo pipefail
+          python -IB .github/scripts/check_pr.py | tee -a "$GITHUB_STEP_SUMMARY"
