@@ -9,8 +9,10 @@ from .sensitivity import Sensitivity
 from .diagnosis import Diagnosis, QueryDiagnosis
 from .regression import Regression, check, check_cases
 from .rerank import RerankError, RerankVerification, verify_rerank
+from .stress import StressError, StressResult, stress_test
+from .stress_replay import ReplayResult, replay_failure
 
-__version__ = "0.11.0"
+__version__ = "0.12.0"
 __all__ = [
     "Audit",
     "AuditedPair",
@@ -29,6 +31,11 @@ __all__ = [
     "RerankError",
     "RerankVerification",
     "verify_rerank",
+    "StressError",
+    "StressResult",
+    "stress_test",
+    "ReplayResult",
+    "replay_failure",
     "check",
     "check_gate",
     "Gate",

@@ -16,6 +16,10 @@ Package version, Python version and OS. 패키지와 Python 버전, 운영체제
 Which demo or fictional one-query example? Include k, threshold, flags and the sequence of fictional key presses if relevant.
 어떤 가상 예제를 썼나요? k, 성공 기준, 옵션과 실습 때 입력한 키를 알려 주세요.
 
+For `stress`, give the first step that differed, original status, order and ID modes, budget, seed, coverage and first failing trial. Did the second run agree? Use only the fictional exercise. Never upload a saved case, ranker file or generated test.
+
+`stress`는 가상 실습에서 처음 달라진 단계, 원래 판정, 순서·ID 설정, 예산, 시드, 검사 범위와 첫 실패 번호를 적어 주세요. 재실행 결과가 같았는지도 알려 주세요. 반례 폴더와 실제 함수, 생성된 테스트는 올리지 마세요.
+
 For a rerank, include the permitted window, reported depths and before/after verdicts on made-up data. Keep the private details file local.
 재정렬 문제라면 가상 자료의 허용 범위, 두 깊이와 전후 판정을 적어 주세요. 질문별 결과 파일은 첨부하지 마세요.
 

@@ -7,7 +7,7 @@ permissions:
 
 jobs:
   verify:
-    uses: alsrjs951/groundtruth-check/.github/workflows/check.yml@v0.11.0
+    uses: alsrjs951/groundtruth-check/.github/workflows/check.yml@v0.12.0
     with:
       evaluation-dir: eval
       rerank-window: "3"

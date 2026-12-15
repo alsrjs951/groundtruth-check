@@ -1,0 +1,60 @@
+# Personal repositories only. Review the exact revision and workflow before
+# applying run-reviewed-ranker. New pushes need a fresh review and label event.
+name: Reviewed reranker
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  stress:
+    if: >-
+      github.event.label.name == 'run-reviewed-ranker' &&
+      github.actor == github.repository_owner &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          path: proposal
+      - name: Keep cases fixed and copy one reviewed Python file
+        shell: bash
+        working-directory: proposal
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_REV: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^1)" = "$BASE"
+          test "$(git rev-parse HEAD^2)" = "$HEAD_REV"
+          if ! git diff --quiet "$BASE" HEAD -- eval/cases.jsonl; then
+            echo "REVIEW · Evaluate fixture changes separately." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 3
+          fi
+          test "$(git ls-tree "$BASE" eval/cases.jsonl | cut -c1-6)" = 100644
+          test "$(git ls-tree HEAD ranker.py | cut -c1-6)" = 100644
+          git show "$BASE:eval/cases.jsonl" > "$RUNNER_TEMP/cases.jsonl"
+          git show HEAD:ranker.py > "$RUNNER_TEMP/ranker.py"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: alsrjs951/groundtruth-check
+          ref: f5612f5d79dfb1d8a481c3ede8b7a421da82fa9e
+          persist-credentials: false
+          path: checker
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Check a trusted standalone reranker on fictional cases
+        working-directory: checker
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -B -m groundtruth stress \
+            --cases "$RUNNER_TEMP/cases.jsonl" --ranker "$RUNNER_TEMP/ranker.py" \
+            --k 2 --min-rel 2 --window 3 --order require --ids require \
+            --max-trials 20 --format markdown | tee -a "$GITHUB_STEP_SUMMARY"

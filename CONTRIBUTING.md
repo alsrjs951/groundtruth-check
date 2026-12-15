@@ -4,6 +4,8 @@ Use [GitHub Issues](https://github.com/alsrjs951/groundtruth-check/issues) for r
 
 ## Report a bug
 
+For `stress`, start with [the fictional ranker](examples/stress/README.md). Include modes, seed, coverage, the original result and the first failing trial. Explain whether array order or IDs carry meaning. A saved counterexample contains private inputs and grades. Keep it out of GitHub. If a single query cannot reproduce an aggregate loss, use a small fictional group that preserves the interaction.
+
 First shrink the case to one or two made-up queries and passages. Remove real text and identifiers, local paths, snapshots, customer details, credentials and logs. A useful report includes the package and Python versions, operating system, exact command or short script, expected result, observed result and exit code. Include k, the grade policy and ordering if they matter.
 
 ```python

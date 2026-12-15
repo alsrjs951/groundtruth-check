@@ -1,47 +1,65 @@
 # GroundTruth Lab
 
-**Can reranking fix your RAG regression?** Give GroundTruth Lab two rankings and the relevance grades you already have. It tells you how far down the candidate list you would need to look, if any reordering could help, and when you need more evidence.
+**Does your RAG fix pass because the answer is always third?**
 
-[Try the repair](examples/diagnose/README.md) · [한국어 실습](examples/diagnose/README.md#한국어-실습) · [Python](#use-your-own-rankings) · [Codex & Claude Code](examples/diagnose/README.md#work-with-a-coding-agent) · [GitHub Actions](examples/diagnose/README.md#check-a-pull-request) · [MIT](LICENSE)
+Test a Python reranker against the grades you already have. Change the candidate order or rename opaque IDs, then turn a failure into a local regression test. Python 3.9+ · no runtime dependencies, API key or model required.
 
-## Why the third result matters
-
-A library visitor needs a pickup deadline. Your search shows two results. Both are wrong. Can the reranker rescue the answer by looking at the **third** result?
-
-| Third result | Current check | What to try | After ranking by title |
-| --- | --- | --- | --- |
-| A known answer | FAIL | Rerank the first 3 | **PASS** |
-| Another known miss | FAIL | Retrieve more candidates | **FAIL** |
-| An unjudged passage | FAIL | Check the missing grade | **REVIEW** |
-
-Run all three cases with [uv](https://docs.astral.sh/uv/guides/tools/). One package, no model or API key.
+[Try the repair](examples/stress/README.md) · [한국어 실습](examples/stress/README.md#한국어-실습) · [Use your data](examples/stress/README.md#bring-your-own-reranker) · [Codex & Claude Code](examples/stress/README.md#give-a-coding-agent-the-test) · [PR runs](https://github.com/alsrjs951/groundtruth-check/pull/23#issuecomment-7746799135) · [MIT](LICENSE)
 
 ```sh
-uvx --no-index --from https://github.com/alsrjs951/groundtruth-check/releases/download/v0.11.0/groundtruth_lab-0.11.0-py3-none-any.whl groundtruth-lab demo rerank
+uvx --no-index --from https://github.com/alsrjs951/groundtruth-check/releases/download/v0.12.0/groundtruth_lab-0.12.0-py3-none-any.whl groundtruth-lab stress --demo
 ```
 
-Or use a source checkout and Python 3.9+. No install or network access is needed after cloning.
+All three functions pass the **same** fictional library test. Only one passes every order of the three candidates for all three questions.
+
+| Reranker | Original | Failed orders | Rename IDs once |
+| --- | --- | ---: | --- |
+| Move the last result first | PASS | **88 / 216** | PASS |
+| Promote a memorized ID | PASS | **24 / 216** | **FAIL** |
+| Match query terms in the title | PASS | **0 / 216** | PASS |
+
+The demo exits 0 and writes nothing. The table measures this example only. A missing grade stays unknown. A protected question can fail even when the total improves.
+
+## Give a coding agent a failing search test
+
+Without [uv](https://docs.astral.sh/uv/guides/tools/), run from a checkout. The second command block creates a fictional project. **The first test should fail.**
 
 ```sh
 git clone --depth 1 https://github.com/alsrjs951/groundtruth-check.git
 cd groundtruth-check
-python3 -B -m groundtruth demo rerank
+python3 -B -m groundtruth stress --demo
 ```
-
-The demo runs a real title-overlap reranker on fictional data and exits 0. Actual checks return **PASS 0**, **FAIL 1**, **ERROR 2** or **REVIEW 3**.
-
-## Give a coding agent a failing search test
-
-From the checkout, create a small project. The first test **should fail**. The same number of questions succeed, but the protected pickup deadline is gone.
 
 ```sh
-python3 -B -m groundtruth demo rerank --init-example rerank-trial
-python3 -B -m unittest discover -s rerank-trial
+python3 -B -m groundtruth stress --init-example stress-trial
+python3 -B -m unittest discover -s stress-trial
 ```
 
-> Fix the failing retrieval test by changing only `rerank-trial/ranker.py`. Keep the first three candidates, the cutoff and the grades fixed. Use the passage text, never the IDs or labels, to rank. Run the test again and report the result.
+> Fix only `stress-trial/ranker.py`. Use the passage content. Keep all candidates, cases, grades, tests and cutoffs fixed. Rerun the test, check every order in this small example, and report the original and changed-input results separately.
 
-[See the one-line fix](examples/diagnose/README.md#repair-a-failing-test) · [Use the optional skill](skills/check-retrieval/SKILL.md) · [See five changes in one PR](https://github.com/alsrjs951/groundtruth-check/pull/20#issuecomment-7743821810)
+[See the one-line fix](examples/stress/README.md#repair-the-function) · [Save a private failing test](examples/stress/README.md#keep-one-counterexample) · [Optional agent skill](skills/check-retrieval/SKILL.md)
+
+## Test your own function
+
+After [installing the wheel](#install-and-contribute), adapt the [JSONL example](examples/stress/README.md#bring-your-own-reranker) and supply a trusted local function that returns the full ordered list of IDs.
+
+```python
+from groundtruth import stress_test
+from ranker import rerank
+
+result = stress_test(
+    reranker=rerank, cases="retrieval_cases.jsonl",
+    k=2, window=3, min_rel=2, max_trials=20,
+    order="observe", ids="observe",
+)
+print(result.to_dict())  # aggregate counts
+```
+
+The original is always checked. A loss on a changed input gives **REVIEW** by default. Choose `require` only if that change should preserve quality. Choose `off` for a signal your system needs. Check coverage before interpreting a pass. [Policies, costs and limits](examples/stress/README.md#choose-the-contract)
+
+## Why the third result matters
+
+Already have two ranking files? Use `groundtruth-lab demo rerank` to see whether any reorder could help. A known answer just below the cutoff, another miss and an unjudged passage call for different next steps. [Find the minimum window](examples/diagnose/README.md) · [Verify a submitted ranking](docs/reranking.md)
 
 ## Use your own rankings
 
@@ -76,6 +94,8 @@ By default, a gain on one query can offset a loss on another. Set `protected_que
 [Use JSONL or TREC files](examples/diagnose/README.md#use-your-own-data) · [How the bounds work](docs/reranking.md) · [Exhaustive tests](tests/test_diagnosis.py) · [English guide](docs/usage.en.md) · [한국어 안내](docs/usage.md)
 
 ## Check a pull request
+
+For trusted Python in a personal project, [run the opt-in example](examples/stress/README.md#check-a-reviewed-pull-request) after reviewing the exact revision. Use a data-only comparison for outside contributions.
 
 The [read-only workflow](examples/diagnose/pull-request.yml) checks whether a PR reranks the original pool within an agreed window. It rejects a changed fourth candidate even when the first two now answer the question. A separate [file-only gate](examples/gate/README.md) allows a new candidate pool.
 
@@ -233,12 +253,12 @@ The possible change goes from `[−1, 0]` to `[0, 0]`. The [walkthrough](docs/us
 
 ## Install and contribute
 
-For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.11.0) includes the wheel, source archive and checksums.
+For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.12.0) includes the wheel, source archive and checksums.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.11.0/groundtruth_lab-0.11.0-py3-none-any.whl
+python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.12.0/groundtruth_lab-0.12.0-py3-none-any.whl
 groundtruth-lab check --demo --format markdown
 ```
 

@@ -12,6 +12,9 @@ __pycache__/
 /private.jsonl
 /diagnosis.json
 /rerank-trial/
+/stress-trial/
+/example-loss/
+failing_case.json
 /trial-base/
 /trial-pr/
 /local/

@@ -116,7 +116,7 @@ Use fictional examples when working with a hosted agent. Keep private evaluation
 ## Check a pull request
 
 1. In a GitHub.com test repository, commit the five [fictional files](../gate/eval) in `eval/` on the base branch. Use [lost.jsonl](../gate/lost.jsonl) for `eval/candidate.jsonl` on **that branch**. This freezes B with the answer at rank three.
-2. Review [pull-request.yml](pull-request.yml) and copy it to `.github/workflows/` on the base branch. The example uses `rerank-window: "3"`. For an immutable reference, inspect the release and substitute its full commit SHA for `v0.11.0`. In a checker clone with tags run `git rev-parse 'v0.11.0^{commit}'`.
+2. Review [pull-request.yml](pull-request.yml) and copy it to `.github/workflows/` on the base branch. The example uses `rerank-window: "3"`. For an immutable reference, inspect the release and substitute its full commit SHA for `v0.12.0`. In a checker clone with tags run `git rev-parse 'v0.12.0^{commit}'`.
 3. In a PR change only `eval/candidate.jsonl` to [fixed.jsonl](../gate/fixed.jsonl). Expect PASS. A different pool or movement past the agreed window stops the check. A change to protection triggers review even if the new order works.
 
 Try the same check locally from the checker checkout in two new directories.

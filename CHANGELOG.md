@@ -1,5 +1,12 @@
 # Changes
 
+## 0.12.0 · 2026-12-16
+
+- Run `groundtruth-lab stress --demo`. Three rerankers pass one fictional test. Two lose answers after changing order or opaque IDs. [Repair the test](examples/stress/README.md) · [한국어 실습](examples/stress/README.md#한국어-실습)
+- Pass a trusted Python function and cases to `stress_test`. Keep candidate IDs, tail, scores, grades and protected queries aligned. The original verdict is separate from optional requirements on changed inputs. The trial limit includes the original.
+- Save one confirmed failure locally with `--save-failure`. Rerun the generated unittest or pytest, or use `--replay`. The folder contains private data. Keep it out of version control.
+- Try the [six fictional PR checks](https://github.com/alsrjs951/groundtruth-check/pull/23#issuecomment-7746799135). Use the opt-in example only for reviewed code. The existing file-only workflow keeps its behavior.
+
 ## 0.11.0 · 2026-12-16
 
 - Find the smallest reranking window that could pass under favorable or arbitrary missing judgments with `check --diagnose`. Keep k and the actual verdict fixed. [How it works](docs/reranking.md)
