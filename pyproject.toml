@@ -37,6 +37,8 @@ only-include = [
   "groundtruth/__main__.py",
   "groundtruth/comparison.py",
   "groundtruth/check_cli.py",
+  "groundtruth/gate.py",
+  "groundtruth/gate_cli.py",
   "groundtruth/audit_cli.py",
   "groundtruth/audit_session.py",
   "groundtruth/regression.py",
@@ -59,6 +61,15 @@ only-include = [
 ]
 
 [tool.hatch.build.targets.wheel.force-include]
+"examples/gate/eval/baseline.jsonl" = "groundtruth/data/gate/eval/baseline.jsonl"
+"examples/gate/eval/candidate.jsonl" = "groundtruth/data/gate/eval/candidate.jsonl"
+"examples/gate/eval/critical.jsonl" = "groundtruth/data/gate/eval/critical.jsonl"
+"examples/gate/eval/known.jsonl" = "groundtruth/data/gate/eval/known.jsonl"
+"examples/gate/eval/policy.json" = "groundtruth/data/gate/eval/policy.json"
+"examples/gate/fixed.jsonl" = "groundtruth/data/gate/fixed.jsonl"
+"examples/gate/lost.jsonl" = "groundtruth/data/gate/lost.jsonl"
+"examples/gate/replacement.jsonl" = "groundtruth/data/gate/replacement.jsonl"
+"examples/gate/unknown.jsonl" = "groundtruth/data/gate/unknown.jsonl"
 "examples/audit/critical.jsonl" = "groundtruth/data/audit/critical.jsonl"
 "examples/audit/fixed.jsonl" = "groundtruth/data/audit/fixed.jsonl"
 "examples/audit/past.jsonl" = "groundtruth/data/audit/past.jsonl"
@@ -85,6 +96,15 @@ only-include = [
   "README.md",
   ".github/workflows/retrieval.yml",
   ".github/ISSUE_TEMPLATE/reproduction.md",
+  "examples/gate/eval/baseline.jsonl",
+  "examples/gate/eval/candidate.jsonl",
+  "examples/gate/eval/critical.jsonl",
+  "examples/gate/eval/known.jsonl",
+  "examples/gate/eval/policy.json",
+  "examples/gate/fixed.jsonl",
+  "examples/gate/lost.jsonl",
+  "examples/gate/replacement.jsonl",
+  "examples/gate/unknown.jsonl",
   "examples/rag/README.md",
   "examples/rag/convert.py",
   "examples/rag/results.json",
@@ -102,6 +122,8 @@ only-include = [
   "groundtruth/__main__.py",
   "groundtruth/comparison.py",
   "groundtruth/check_cli.py",
+  "groundtruth/gate.py",
+  "groundtruth/gate_cli.py",
   "groundtruth/audit_cli.py",
   "groundtruth/audit_session.py",
   "groundtruth/regression.py",
@@ -146,6 +168,7 @@ only-include = [
   "tests/test_session_snapshot.py",
   "tests/test_demo_search.py",
   "tests/test_regression.py",
+  "tests/test_gate.py",
   "tests/test_protection.py",
   "tests/test_protected_review.py",
   "tests/test_sensitivity.py",
