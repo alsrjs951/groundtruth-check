@@ -1,19 +1,6 @@
-# Preserve candidate IDs and rank by title overlap.
-"""Fictional repair. Change USE_TITLE to True and run both checks again."""
-
-USE_TITLE = True
+"""Use each candidate's score, even when the input array is shuffled."""
 
 
 def rerank(query, hits, window):
-    front = hits[:window]
-    if USE_TITLE:
-        terms = set(query.casefold().split())
-
-        def score(hit):
-            return len(terms & set(hit["title"].casefold().split()))
-
-        front = sorted(front, key=score, reverse=True)
-    else:
-        # This happens to pass on the original input.
-        front = front[-1:] + front[:-1]
+    front = sorted(hits[:window], key=lambda h: -h["score"])
     return [h["id"] for h in front + hits[window:]]
