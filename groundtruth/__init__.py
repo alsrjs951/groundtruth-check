@@ -8,7 +8,7 @@ from .protection import Protection
 from .sensitivity import Sensitivity
 from .regression import Regression, check, check_cases
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 __all__ = [
     "Audit",
     "AuditedPair",

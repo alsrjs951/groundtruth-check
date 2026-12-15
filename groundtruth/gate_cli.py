@@ -38,6 +38,11 @@ def _parse(argv):
         metavar="DIR",
         help="Proposed rules plus candidate.jsonl.",
     )
+    cli.add_argument(
+        "--replay",
+        choices=("sqlite",),
+        help="Rebuild both searches and verify the full rankings before evaluating.",
+    )
     cli.add_argument("--format", choices=("text", "json", "markdown"))
     args = cli.parse_args(argv)
     flags = [s.split("=", 1)[0] for s in argv if s.startswith("--")]
@@ -123,6 +128,8 @@ def render(result, fmt):
         "At risk",
     ]
     heading = f"{result.status} · Retrieval gate"
+    if result.replay:
+        heading += " · SQLite rankings matched"
     changes = "Rule changes: " + (", ".join(result.changes) or "none")
     rows = [_row("Base", result.base), _row("Proposed", result.proposed)]
     if fmt == "markdown":
@@ -148,7 +155,7 @@ def gate_main(argv):
             _init(args.init_example)
             print("Saved the fictional base and proposal.")
             return 0
-        result = check_gate(args.base, args.proposal)
+        result = check_gate(args.base, args.proposal, replay=args.replay)
         print(render(result, fmt))
         return result.exit_code
     except (OSError, ValueError, OverflowError) as err:
