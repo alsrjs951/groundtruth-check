@@ -76,7 +76,7 @@ Map your paired output to [two-queries.json](../rag/two-queries.json). The [adap
 Already using SQLite FTS5? [Replay the search first](../sqlite/README.md#a-real-pull-request) to catch a stale ranking. The default workflow here compares files only.
 
 1. In a test repository on GitHub.com, review and commit the five fictional files from [eval](eval) under `eval/` on the base branch first. Choose the protected queries before the ranking change.
-2. Copy [pull-request.yml](pull-request.yml) into `.github/workflows/` in that repository. The example uses `@v0.11.0`. For an immutable reference, inspect the release and replace the tag after `@` with its full commit SHA. In a clone of this checker with tags, run `git rev-parse 'v0.11.0^{commit}'`. Use a relative `evaluation-dir` with simple ASCII names.
+2. Copy [pull-request.yml](pull-request.yml) into `.github/workflows/` in that repository. The example uses `@v0.12.0`. For an immutable reference, inspect the release and replace the tag after `@` with its full commit SHA. In a clone of this checker with tags, run `git rev-parse 'v0.12.0^{commit}'`. Use a relative `evaluation-dir` with simple ASCII names.
 3. In a PR, try [lost.jsonl](lost.jsonl) as `eval/candidate.jsonl`. Inspect the two columns in the job summary. Replace it with [fixed.jsonl](fixed.jsonl) and push again. [Compare the actual runs](https://github.com/alsrjs951/groundtruth-check/pull/14#issuecomment-7737396623).
 
 The [reusable workflow](../../.github/workflows/check.yml) requests read-only contents. It checks the event's base and test merge commits, reads fixed Git objects (up to 16 MiB per file) and runs the checker's own code. It never runs the caller's retriever. The summary contains counts, decisions and field names. GitHub still stores committed files, workflow inputs and run metadata. Use approved fictional fixtures only. Review changes to the caller, path and checker reference separately. Repository owners control whether a check is required.
@@ -141,7 +141,7 @@ python3 -B -m groundtruth gate --base rag-base --proposal rag-pr --format markdo
 SQLite FTS5를 쓴다면 [검색을 다시 실행해 제출 순위를 대조](../sqlite/README.md#실제-pr에-연결하기)할 수 있습니다. 이 문서의 기본 워크플로는 파일만 비교합니다.
 
 1. GitHub.com의 실습 저장소에서 [eval](eval)의 가상 파일 다섯 개를 먼저 검토하고 기준 브랜치의 `eval/`에 커밋합니다.
-2. [호출 예제](pull-request.yml)를 해당 저장소의 `.github/workflows/`에 복사합니다. 이 도구를 태그와 함께 복제한 폴더에서 `git rev-parse 'v0.11.0^{commit}'`으로 확인한 전체 커밋 SHA를 `@v0.11.0`의 태그 대신 넣으면 검사 판본을 고정할 수 있습니다. 상대 경로에는 간단한 영문 이름을 쓰세요.
+2. [호출 예제](pull-request.yml)를 해당 저장소의 `.github/workflows/`에 복사합니다. 이 도구를 태그와 함께 복제한 폴더에서 `git rev-parse 'v0.12.0^{commit}'`으로 확인한 전체 커밋 SHA를 `@v0.12.0`의 태그 대신 넣으면 검사 판본을 고정할 수 있습니다. 상대 경로에는 간단한 영문 이름을 쓰세요.
 3. PR에서 `eval/candidate.jsonl`을 [하락 순위](lost.jsonl)로 바꿔 요약을 보고, [복구 순위](fixed.jsonl)로 다시 시도하세요. [실행 기록](https://github.com/alsrjs951/groundtruth-check/pull/14#issuecomment-7737396623)과 비교할 수 있습니다.
 
 [재사용 워크플로](../../.github/workflows/check.yml)는 내용 읽기 권한으로 기준과 가상 병합 커밋에서 지정 파일만 읽습니다. 파일당 최대 16 MiB입니다. 검사 도구 자체의 코드를 실행합니다. 요약에는 집계·판정·변경 항목만 남지만 GitHub에는 파일, 호출 인자, 실행 정보가 남습니다. 공개 가능한 가상 자료만 사용하고 호출자·경로·검사 버전 변경은 따로 검토하세요.

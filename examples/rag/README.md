@@ -2,7 +2,7 @@
 
 [한국어 실습](#내-rag-검색-결과로-실습하기) · [Example input](results.json) · [Adapter](convert.py) · [Pull request workflow](retrieval.yml)
 
-A library visitor asks how long they can borrow a laptop. The new ranker moves the four-hour answer below an announcement about paintings. Does the change lose the answer at your cutoff? Try the fictional example locally, then map your own retriever's output to the same fields. You need Python 3.9+ and the [source](https://github.com/alsrjs951/groundtruth-check/tree/v0.11.0).
+A library visitor asks how long they can borrow a laptop. The new ranker moves the four-hour answer below an announcement about paintings. Does the change lose the answer at your cutoff? Try the fictional example locally, then map your own retriever's output to the same fields. You need Python 3.9+ and the [source](https://github.com/alsrjs951/groundtruth-check/tree/v0.12.0).
 
 ## Protect a RAG query
 

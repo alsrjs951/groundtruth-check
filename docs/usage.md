@@ -1,20 +1,26 @@
-# GroundTruth Lab 0.11.0 사용 안내
+# GroundTruth Lab 0.12.0 사용 안내
 
 **검색을 바꾼 뒤 정답을 찾는 질문 수가 줄었나요?** 같은 질문에 대한 두 순위와 이미 가진 판정으로 검사합니다. [English guide](usage.en.md)
 
 [원래 기준으로 PR 검사하기](#원래-기준으로-pr-검사하기) · [예전 판정을 다시 써도 되는지 확인하기](#예전-판정을-다시-써도-되는지-확인하기) · [다음 검색 변경에 쓰기](#다음-검색-변경에-쓸-판정-저장하기) · [설치 안내](#1-설치하고-가상-예제-실행하기)
 
+## 첫 테스트를 통과한 재정렬 함수 검사하기
+
+`groundtruth-lab stress --demo`를 실행하세요. 원래 입력을 통과한 함수가 가상 도서관의 216가지 순서 중 88가지에서 실패합니다. [실패하는 테스트 만들고 고치기](https://github.com/alsrjs951/groundtruth-check/blob/v0.12.0/examples/stress/README.md#한국어-실습) · [내 재정렬 함수에 연결하기](https://github.com/alsrjs951/groundtruth-check/blob/v0.12.0/examples/stress/README.md#내-재정렬-함수에-연결하기)
+
+프로젝트 기준을 적용해 `stress_test(reranker, cases, k=2, window=3, min_rel=2)`를 사용하세요. 원래 판정과 순서·ID 변경에 대한 경고를 구분하세요. 두 변경 모두 기본은 `observe`입니다. 필수 조건은 `require`, 의미 있는 신호라면 `off`로 바꾸세요. 기본 20회는 원래 입력까지 포함합니다. 검사 범위를 확인하고 검토한 함수만 실행하세요. `--save-failure`로 생성한 폴더에는 사례, 판정과 ID가 들어갑니다. Git에 올리지 말고 반례를 고친 뒤 전체 검사도 다시 실행하세요.
+
 ## 순서를 바꿔서 복구할 수 있는지 확인하기
 
-`groundtruth-lab demo rerank`를 실행하세요. 소스에서는 `python3 -B -m groundtruth demo rerank`입니다. 같은 오답 두 개도 세 번째 결과에 따라 해결 방법이 달라집니다. [한 줄 수정으로 검색 고치기와 내 데이터 연동](https://github.com/alsrjs951/groundtruth-check/blob/v0.11.0/examples/diagnose/README.md#한국어-실습)
+`groundtruth-lab demo rerank`를 실행하세요. 소스에서는 `python3 -B -m groundtruth demo rerank`입니다. 같은 오답 두 개도 세 번째 결과에 따라 해결 방법이 달라집니다. [한 줄 수정으로 검색 고치기와 내 데이터 연동](https://github.com/alsrjs951/groundtruth-check/blob/v0.12.0/examples/diagnose/README.md#한국어-실습)
 
-`check --diagnose` 또는 `check(..., diagnose=True)`로 화면에 보이는 k개를 고정하고 몇 위까지 재정렬해야 통과할 수 있는지 계산합니다. `possible_depth`는 미판정이 유리하게 채워질 때, `guaranteed_depth`는 미판정이 어떻게 채워져도 통과하는 한 가지 순서가 있을 때의 최소 깊이입니다. 값이 없으면 현재 후보로는 해당 조건을 만족할 수 없습니다. 실제 판정은 그대로입니다. [계산 근거](https://github.com/alsrjs951/groundtruth-check/blob/v0.11.0/docs/reranking.md)
+`check --diagnose` 또는 `check(..., diagnose=True)`로 화면에 보이는 k개를 고정하고 몇 위까지 재정렬해야 통과할 수 있는지 계산합니다. `possible_depth`는 미판정이 유리하게 채워질 때, `guaranteed_depth`는 미판정이 어떻게 채워져도 통과하는 한 가지 순서가 있을 때의 최소 깊이입니다. 값이 없으면 현재 후보로는 해당 조건을 만족할 수 없습니다. 실제 판정은 그대로입니다. [계산 근거](https://github.com/alsrjs951/groundtruth-check/blob/v0.12.0/docs/reranking.md)
 
 `verify-rerank` 또는 `verify_rerank(a, b, c, grades, k=2, window=3)`에 기준 순위, 기존 후보와 재정렬한 전체 순위를 넣으세요. PR에서는 `gate --rerank-window 3` 또는 `check_gate(base, proposal, rerank_window=3)`를 씁니다. 기준 폴더의 `candidate.jsonl`을 읽고 후보 교체와 3위 뒤의 이동을 거절하며 집계 진단을 포함합니다. SQLite 재검색은 따로 실행하세요. `--details NEW.json`과 Python의 질문별 결과는 개인 폴더에서만 확인하세요.
 
 ## SQLite 검색 다시 실행하기
 
-SQLite FTS5를 지원하는 Python 3.9 이상에서 `groundtruth-lab demo sqlite`를 실행하세요. 소스에서는 `python3 -B -m groundtruth demo sqlite`를 씁니다. 가상의 도움말을 제목에서 본문 검색으로 바꾸면 성공한 질문이 2개에서 1개로 줄고 FAIL(1)로 끝납니다. [복구 실습과 내 데이터·PR 연결](https://github.com/alsrjs951/groundtruth-check/blob/v0.11.0/examples/sqlite/README.md#5분-실습)
+SQLite FTS5를 지원하는 Python 3.9 이상에서 `groundtruth-lab demo sqlite`를 실행하세요. 소스에서는 `python3 -B -m groundtruth demo sqlite`를 씁니다. 가상의 도움말을 제목에서 본문 검색으로 바꾸면 성공한 질문이 2개에서 1개로 줄고 FAIL(1)로 끝납니다. [복구 실습과 내 데이터·PR 연결](https://github.com/alsrjs951/groundtruth-check/blob/v0.12.0/examples/sqlite/README.md#5분-실습)
 
 `groundtruth-lab retrieve sqlite --input proposal --out fresh.jsonl`로 새 순위를 만듭니다. `gate`에 `--replay sqlite`를 붙이거나 `check_gate("base", "proposal", replay="sqlite")`로 기준과 후보를 다시 검색해 제출된 순위와 대조하세요. FTS5 미지원, 잘못된 파일과 순위 불일치는 ERROR(2) 또는 `GateError`로 멈춥니다. 재검색에 성공하면 검색 판정이 FAIL이나 REVIEW여도 JSON에 `"replay": "sqlite"`가 들어갑니다.
 
@@ -79,7 +85,7 @@ groundtruth-lab check --baseline trial/baseline.jsonl --candidate trial/pending.
 
 ## 중요한 질문의 하락 막기
 
-기존에 성공했다면 다음에도 성공해야 할 질문을 검색 변경 전에 고르세요. 도서관이라면 수령 기한과 회원증 발급 서류를 고를 수 있습니다. `critical.jsonl`에 한 줄에 하나씩 정확한 질문 ID를 적습니다. [5분 실습](https://github.com/alsrjs951/groundtruth-check/blob/v0.11.0/examples/audit/README.md#5분-실습으로-수령-기한-지키기)에서 바로 실행할 수 있습니다.
+기존에 성공했다면 다음에도 성공해야 할 질문을 검색 변경 전에 고르세요. 도서관이라면 수령 기한과 회원증 발급 서류를 고를 수 있습니다. `critical.jsonl`에 한 줄에 하나씩 정확한 질문 ID를 적습니다. [5분 실습](https://github.com/alsrjs951/groundtruth-check/blob/v0.12.0/examples/audit/README.md#5분-실습으로-수령-기한-지키기)에서 바로 실행할 수 있습니다.
 
 ```jsonl
 {"qid":"pickup"}
@@ -116,7 +122,7 @@ assert result.status == "FAIL" and result.protection.confirmed_losses == 1
 
 ## 원래 기준으로 PR 검사하기
 
-[도서관 PR 실습](https://github.com/alsrjs951/groundtruth-check/blob/v0.11.0/examples/gate/README.md#5분-실습)과 [RAG 결과 연결](https://github.com/alsrjs951/groundtruth-check/blob/v0.11.0/examples/gate/README.md#내-rag에-연결하기)을 참고하세요. 설치 후 새 작업 폴더에서 `groundtruth-lab gate --init-example trial`로 시작합니다. `groundtruth-lab gate --base trial/base --proposal trial/proposal --format json`으로 확인하면 첫 하락은 종료 코드 1입니다. Python에서도 같은 파일을 읽습니다.
+[도서관 PR 실습](https://github.com/alsrjs951/groundtruth-check/blob/v0.12.0/examples/gate/README.md#5분-실습)과 [RAG 결과 연결](https://github.com/alsrjs951/groundtruth-check/blob/v0.12.0/examples/gate/README.md#내-rag에-연결하기)을 참고하세요. 설치 후 새 작업 폴더에서 `groundtruth-lab gate --init-example trial`로 시작합니다. `groundtruth-lab gate --base trial/base --proposal trial/proposal --format json`으로 확인하면 첫 하락은 종료 코드 1입니다. Python에서도 같은 파일을 읽습니다.
 
 ```python
 from groundtruth import check_gate
@@ -128,7 +134,7 @@ print(result.to_dict()["base"]["status"], result.proposed.status)
 
 제안 폴더의 후보 하나를 양쪽에 씁니다. 기존 기준에는 원래 순위·판정·지정 질문·깊이·성공 기준을 적용합니다. 두 기준의 질문 집합이 다르면 `result.base`는 `None`이고 집계에는 `NOT_COMPARABLE`이 표시됩니다. 잘못된 입력은 `GateError`입니다. 기존 기준에서 하락이 확정되면 실패합니다. 두 판정이 모두 통과해도 기준이 바뀌면 보류합니다. 한 세트의 기준만 비교한다면 기존 `check`와 `audit`를 계속 쓸 수 있습니다.
 
-[호출 예제](https://github.com/alsrjs951/groundtruth-check/blob/v0.11.0/examples/gate/pull-request.yml)는 공개 가능한 가상 자료로만 실행하세요. 정당한 수정은 별도 검토로 채택한 뒤 다시 검사합니다. 실자료와 검수 이력은 로컬에 둡니다.
+[호출 예제](https://github.com/alsrjs951/groundtruth-check/blob/v0.12.0/examples/gate/pull-request.yml)는 공개 가능한 가상 자료로만 실행하세요. 정당한 수정은 별도 검토로 채택한 뒤 다시 검사합니다. 실자료와 검수 이력은 로컬에 둡니다.
 
 ## 1. 설치하고 가상 예제 실행하기
 
@@ -136,13 +142,13 @@ Python 3.9 이상과 `venv`, `pip`가 필요합니다. 아래는 macOS의 터미
 
 ### 오프라인 설치 파일이 있는 경우
 
-[GitHub 릴리스](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.11.0)에서 `groundtruth_lab-0.11.0-py3-none-any.whl`과 `SHA256SUMS`를 빈 폴더에 받습니다. 그 폴더에서 아래 명령을 한 줄씩 실행합니다. 첫 명령이 실패하면 설치를 중단합니다. Linux에서는 `shasum -a 256 -c -` 대신 `sha256sum -c -`를 씁니다.
+[GitHub 릴리스](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.12.0)에서 `groundtruth_lab-0.12.0-py3-none-any.whl`과 `SHA256SUMS`를 빈 폴더에 받습니다. 그 폴더에서 아래 명령을 한 줄씩 실행합니다. 첫 명령이 실패하면 설치를 중단합니다. Linux에서는 `shasum -a 256 -c -` 대신 `sha256sum -c -`를 씁니다.
 
 ```sh
-grep -F '  groundtruth_lab-0.11.0-py3-none-any.whl' SHA256SUMS | shasum -a 256 -c -
+grep -F '  groundtruth_lab-0.12.0-py3-none-any.whl' SHA256SUMS | shasum -a 256 -c -
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --no-index --no-deps ./groundtruth_lab-0.11.0-py3-none-any.whl
+python -m pip install --no-index --no-deps ./groundtruth_lab-0.12.0-py3-none-any.whl
 ```
 
 ### 소스가 있는 경우
@@ -164,7 +170,7 @@ groundtruth-lab compare --demo --report first-comparison.html
 groundtruth-lab compare --demo --goal scores --format json
 ```
 
-`groundtruth-lab 0.11.0`이 보이면 첫 비교 결과를 브라우저로 여세요. 가상 도서관 질문 4개에서 A가 1개, B가 2~3개에 성공합니다. **B가 최소 한 질문 더 성공하므로 순위는 확정**입니다. 점수를 확정하려면 마지막 명령의 `next_reviews`에 나오는 `room` 질문의 `c4` 구절 한 건을 확인합니다. 기존 판정 한 건이 바뀌었을 때도 B 우세가 유지된다는 보장은 없습니다.
+`groundtruth-lab 0.12.0`이 보이면 첫 비교 결과를 브라우저로 여세요. 가상 도서관 질문 4개에서 A가 1개, B가 2~3개에 성공합니다. **B가 최소 한 질문 더 성공하므로 순위는 확정**입니다. 점수를 확정하려면 마지막 명령의 `next_reviews`에 나오는 `room` 질문의 `c4` 구절 한 건을 확인합니다. 기존 판정 한 건이 바뀌었을 때도 B 우세가 유지된다는 보장은 없습니다.
 
 ## 예전 판정을 다시 써도 되는지 확인하기
 
@@ -261,7 +267,7 @@ Python에서는 `check`, `check_cases`, `audit`에 `sensitivity=True`를 넘깁�
 - 같은 입력과 세션의 대화형 명령에 `--recheck --budget 3`을 붙이면 이번에 최대 3개를 다시 봅니다. 확정 반전, 보류 복귀 순으로 보고 같은 그룹은 질문·구절 ID 오름차순입니다. 보류가 되거나 이번 회차에 더 볼 대상이 없으면 멈춥니다.
 - 이전 점수와 다르면 `y`로 교체하거나 `n`으로 유지합니다. 확정 전 `?`나 `q`를 누르면 해당 쌍은 저장하지 않고 중단합니다. 수정하면 결론과 다음 대상을 다시 계산합니다. REVIEW가 되면 `--recheck`와 `--recheck-round`를 빼고 미판정 검수로 돌아갑니다.
 - `--recheck all`은 보류 중에도 범위 안의 알려진 등급 전체를 확인합니다. 두 방식 모두 같은 회차에 이미 본 쌍을 건너뜁니다. 같은 명령으로 이어서 진행합니다. 다음 회차에는 `--recheck all --recheck-round 2`처럼 번호를 하나 올립니다. 각 회차는 첫 재검수 저장 시 시작합니다.
-- 세션에 이전 등급과 새 등급, 선택, 전후 결론이 남습니다. 원래 판본 기록은 유지됩니다. 0.11.0에서 지정 조건을 생략하면 0.5.0부터 0.8.0까지의 진행 기록을 열 수 있습니다. 0.8.0에서 질문을 지정한 세션은 같은 지정을 사용해 이어가세요. 재검수 이력을 읽으려면 0.6.0 이상, 세션에서 판정 기록을 저장하려면 0.7.0 이상이 필요합니다. 개인 기록은 공유하지 마세요.
+- 세션에 이전 등급과 새 등급, 선택, 전후 결론이 남습니다. 원래 판본 기록은 유지됩니다. 0.12.0에서 지정 조건을 생략하면 0.5.0부터 0.8.0까지의 진행 기록을 열 수 있습니다. 0.8.0에서 질문을 지정한 세션은 같은 지정을 사용해 이어가세요. 재검수 이력을 읽으려면 0.6.0 이상, 세션에서 판정 기록을 저장하려면 0.7.0 이상이 필요합니다. 개인 기록은 공유하지 마세요.
 
 **결론에 영향을 주는 판정도 맞을 수 있습니다.** A와 B가 모두 실패인데 둘 다 성공으로 잘못 채점해도 동률로 통과합니다. 여기서 B만 고치면 잘못된 하락 판정이 생깁니다. 여러 오류가 의심될 때는 전체를 다시 확인하세요. 이 계산은 사람의 정확도를 측정하지 않습니다.
 
@@ -385,7 +391,7 @@ groundtruth-lab compare --cases notes/cases.jsonl --interactive --answers new-lo
 groundtruth-lab --demo --report first.html
 ```
 
-`groundtruth-lab 0.11.0`이 표시되고 현재 폴더에 `first.html`이 생깁니다. 브라우저에서 열어 **판본 notes-v1, 상위 3개, 질문 4개 모두 완료**를 확인하세요. `--demo`는 가상 질문 4개와 미리 준비한 판정 5건을 재생합니다. `--report`를 생략하면 터미널에만 표시합니다.
+`groundtruth-lab 0.12.0`이 표시되고 현재 폴더에 `first.html`이 생깁니다. 브라우저에서 열어 **판본 notes-v1, 상위 3개, 질문 4개 모두 완료**를 확인하세요. `--demo`는 가상 질문 4개와 미리 준비한 판정 5건을 재생합니다. `--report`를 생략하면 터미널에만 표시합니다.
 
 | 확인할 값 | 예제 결과 | 읽는 방법 |
 | --- | --- | --- |
