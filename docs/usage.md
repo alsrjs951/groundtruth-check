@@ -1,6 +1,8 @@
-# GroundTruth Lab 0.3.1 사용 안내
+# GroundTruth Lab 0.4.0 사용 안내
 
 **검색을 바꾼 뒤 정답을 찾는 질문 수가 줄었나요?** 같은 질문에 대한 두 순위와 이미 가진 판정으로 검사합니다. [English guide](usage.en.md)
+
+[예전 판정을 다시 써도 되는지 확인하기](#예전-판정을-다시-써도-되는지-확인하기) · [설치 안내](#1-설치하고-가상-예제-실행하기)
 
 ## 3분 실습 · 도움말 검색 바꿔 보기
 
@@ -67,13 +69,13 @@ Python 3.9 이상과 `venv`, `pip`가 필요합니다. 아래는 macOS의 터미
 
 ### 오프라인 설치 파일이 있는 경우
 
-[GitHub 릴리스](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.3.1)에서 `groundtruth_lab-0.3.1-py3-none-any.whl`과 `SHA256SUMS`를 빈 폴더에 받습니다. 그 폴더에서 아래 명령을 한 줄씩 실행합니다. 첫 명령이 실패하면 설치를 중단합니다. Linux에서는 `shasum -a 256 -c -` 대신 `sha256sum -c -`를 씁니다.
+[GitHub 릴리스](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.4.0)에서 `groundtruth_lab-0.4.0-py3-none-any.whl`과 `SHA256SUMS`를 빈 폴더에 받습니다. 그 폴더에서 아래 명령을 한 줄씩 실행합니다. 첫 명령이 실패하면 설치를 중단합니다. Linux에서는 `shasum -a 256 -c -` 대신 `sha256sum -c -`를 씁니다.
 
 ```sh
-grep -F '  groundtruth_lab-0.3.1-py3-none-any.whl' SHA256SUMS | shasum -a 256 -c -
+grep -F '  groundtruth_lab-0.4.0-py3-none-any.whl' SHA256SUMS | shasum -a 256 -c -
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --no-index --no-deps ./groundtruth_lab-0.3.1-py3-none-any.whl
+python -m pip install --no-index --no-deps ./groundtruth_lab-0.4.0-py3-none-any.whl
 ```
 
 ### 소스가 있는 경우
@@ -95,7 +97,65 @@ groundtruth-lab compare --demo --report first-comparison.html
 groundtruth-lab compare --demo --goal scores --format json
 ```
 
-`groundtruth-lab 0.3.1`이 보이면 첫 비교 결과를 브라우저로 여세요. 가상 도서관 질문 4개에서 A가 1개, B가 2~3개에 성공합니다. **B가 최소 한 질문 더 성공하므로 순위는 확정**입니다. 점수를 확정하려면 마지막 명령의 `next_reviews`에 나오는 `room` 질문의 `c4` 구절 한 건을 확인합니다. 기존 판정 한 건이 바뀌었을 때도 B 우세가 유지된다는 보장은 없습니다.
+`groundtruth-lab 0.4.0`이 보이면 첫 비교 결과를 브라우저로 여세요. 가상 도서관 질문 4개에서 A가 1개, B가 2~3개에 성공합니다. **B가 최소 한 질문 더 성공하므로 순위는 확정**입니다. 점수를 확정하려면 마지막 명령의 `next_reviews`에 나오는 `room` 질문의 `c4` 구절 한 건을 확인합니다. 기존 판정 한 건이 바뀌었을 때도 B 우세가 유지된다는 보장은 없습니다.
+
+## 예전 판정을 다시 써도 되는지 확인하기
+
+문서가 바뀔 수 있다면 판정할 때 `snapshot`으로 당시 자료와 등급을 묶고, 다음 비교에서 `audit`으로 대조합니다. 순위만 입력받는 `check`와 `compare`를 쓸 때는 판정과 구절이 같은지 직접 확인해야 합니다.
+
+```sh
+groundtruth-lab audit --demo
+groundtruth-lab audit --demo reviewed
+```
+
+첫 명령은 9쌍 중 7개의 판정을 재사용하고 보류(3)합니다. 두 번째는 나머지 두 구절을 검수한 뒤 하락(1)을 확인합니다. 한 줄씩 실행하세요. 소스 루트에서는 `groundtruth-lab`을 `python3 -B -m groundtruth`으로 바꿔도 됩니다. [가상 도서관 실습](../examples/audit/README.md#예전-판정을-다시-써도-될까요)을 열거나 `groundtruth-lab audit --init-example trial`로 가상 자료를 새 폴더에 복사하세요.
+
+### 판정할 때 기록할 것
+
+UTF-8 JSONL 한 줄에 질문 하나를 다음 필드로만 적습니다. 현재 검색 결과는 나온 순서를 그대로 씁니다. 판정을 기록할 때는 한쪽에만 나온 구절을 포함해 실제로 등급을 준 모든 쌍을 담습니다.
+
+```json
+{"qid":"card","question":"어떤 서류가 필요한가요?","query":"도서관 카드 서류","passages":[{"sid":"proof","boundary":"안내서/카드#1문단","text":"사진이 있는 신분증을 가져오세요."}]}
+```
+
+- `question`은 원질문, `query`는 실제로 두 순위를 평가하는 공통 질의입니다. 변환하지 않았다면 원질문을 그대로 씁니다. 두 실행에서 질의 자체를 다르게 바꾸는 실험은 별도 검증이 필요합니다.
+- `boundary`에는 문서 키와 쪽·문단 등 출처와 위치를 구별할 수 있는 안정적인 문자열을 씁니다. 순위가 달라져도 같아야 합니다. 판정에 영향을 주는 문서 판본이나 분할 규칙이 있다면 함께 담으세요. `text`에는 검수 때 읽은 구절을 그대로 적습니다. 입력에서 빠진 문맥의 변화는 찾을 수 없습니다.
+- ID는 앞뒤 공백 없는 출력 가능한 문자열입니다. 한 실행에서 질문을 중복하거나 한 순위에서 구절을 반복할 수 없습니다. 같은 구절 ID의 본문과 경계는 모든 질문과 두 실행에서 일치해야 합니다. 상위 k 밖도 검사합니다. 검색이 정상적으로 끝나고 결과가 없을 때만 `[]`를 씁니다.
+- `--policy`는 등급 의미를 정한 기준의 판본입니다. 기준을 바꾸면 이름도 바꾸세요. `--min-rel`은 해당 등급에서 성공으로 보는 문턱입니다. 판정표는 qrels 또는 `.jsonl`로 전달합니다. 0 이상의 정수만 등급으로 보며 0점도 보존합니다. 누락 또는 −1은 미판정입니다.
+
+`trial`을 복사한 다음 아래 명령을 한 줄씩 실행합니다. 저장할 파일과 폴더에는 새 경로를 지정하세요.
+
+```sh
+groundtruth-lab snapshot --context trial/past.jsonl --qrels trial/past-grades.jsonl \
+  --policy direct-v1 --out trial/history.json
+groundtruth-lab audit --baseline trial/before.jsonl --candidate trial/after.jsonl \
+  --history trial/history.json --policy direct-v1 --k 2 --min-rel 2 \
+  --budget 1 --export trial/local --format json
+```
+
+**당시 자료가 없다면** `--history trial/history.json` 대신 `--legacy-qrels trial/past-grades.jsonl`을 넣으세요. 겹치는 키는 `unverified`로만 세고 점수를 사용하지 않습니다. 두 옵션 모두 빼면 빈 판정표에서 시작합니다. 오늘의 본문에 과거 점수를 붙여 과거 기록을 만들지 마세요.
+
+### 검색 결과와 판정표를 구분해 읽기
+
+현재 A와 B의 질문 집합, 원질문, 평가 질의 또는 같은 ID의 구절이 서로 다르면 비교를 중단합니다. 이때와 잘못된 형식은 오류 2입니다. 두 순위가 일치하는 조건에서 상위 k 합집합의 각 쌍을 과거 기록과 대조합니다. 등급 기준·질문·질의·경계·본문 순으로 처음 확인한 차이를 `policy_changed`, `question_changed`, `query_changed`, `boundary_changed`, `text_changed`로 집계합니다. 공백이나 유니코드 조합 차이도 구별합니다. 새 ID로 바뀌거나 분할된 구절에 옛 등급을 자동으로 옮기지 않습니다. 키가 없으면 `missing`입니다.
+
+통과하더라도 미판정이 남을 수 있습니다. `audit.unresolved`는 전체 미판정, `request_count`는 결정을 위해 다음에 요청할 수량입니다. `--budget`은 이 수량만 제한합니다. `audit.out_of_scope`는 상위 합집합 밖의 이전 등급 수입니다. CI에서는 `--format markdown`으로 집계만 보내세요. `--export`는 로컬에서 텍스트나 JSON 출력과 함께 씁니다.
+
+새 폴더의 `accepted.jsonl`에는 검증한 등급을, `review.jsonl`에는 미판정 쌍과 보류 사유를 담습니다. `request`가 1인 항목부터 검수하고 `null`이면 이번 요청에서 건너뜁니다. 확인한 답을 승인된 등급의 사본에 더하고 해당 쌍을 모두 포함하는 현재 자료로 새 판본을 기록해 다시 비교합니다. 이번 k 밖의 판정은 새 파일에 없으므로 이전 기록도 따로 유지하세요.
+
+```python
+from groundtruth import audit, snapshot
+
+old = snapshot("trial/past.jsonl", "trial/past-grades.jsonl", policy="direct-v1")
+report = audit("trial/before.jsonl", "trial/after.jsonl", history=old,
+               policy="direct-v1", k=2, min_rel=2, budget=1)
+assert report.status == "REVIEW" and report.decision.delta_hits == (-1, 1)
+assert report.to_dict()["audit"]["reused"] == 7
+```
+
+Python에서는 입력 행의 반복 가능한 객체와 질문별 등급 사전도 쓸 수 있습니다. `snapshot`이 돌려준 바이트나 파일 경로를 `history`로 넘깁니다. `report.pairs`와 `report.decision.next_reviews`는 ID를 포함합니다. 집계에는 `report.to_dict()`를 쓰세요. 잘못된 입력은 `ValueError`입니다.
+
+기록 파일에 등급과 SHA-256 지문이 남습니다. 예측 가능한 값은 추측할 수 있으므로 공개하지 마세요. 체크섬으로 우발적인 변경을 찾을 수 있지만 파일을 고칠 수 있는 사람은 체크섬도 다시 계산할 수 있습니다. 원본 출처와 판정의 타당성은 따로 확인해야 합니다.
 
 ## 2. 내 검색 결과와 판정표로 비교하기
 
@@ -111,7 +171,7 @@ groundtruth-lab compare --baseline runs/baseline.txt --candidate runs/candidate.
 
 ### 입력을 준비할 때
 
-두 검색기는 같은 질문 집합, 문서 판본, 구절 경계와 ID, 판정 기준을 사용해야 합니다. 도구가 판본의 일치 여부를 추론할 수 없습니다. 검색 실패를 빈 목록으로 기록하면 실패가 확정된 질문으로 계산됩니다. 빈 목록은 검색이 정상적으로 끝나고 결과가 없을 때만 사용하세요.
+두 검색기는 같은 질문 집합, 문서 판본, 구절 경계와 ID, 판정 기준을 사용해야 합니다. 순위 파일만으로는 판본의 일치 여부를 확인할 수 없습니다. 검색 실패를 빈 목록으로 기록하면 실패가 확정된 질문으로 계산됩니다. 빈 목록은 검색이 정상적으로 끝나고 결과가 없을 때만 사용하세요.
 
 | 파일 | 형식과 예 |
 | --- | --- |
@@ -181,7 +241,7 @@ groundtruth-lab compare --cases notes/cases.jsonl --interactive --answers new-lo
 groundtruth-lab --demo --report first.html
 ```
 
-`groundtruth-lab 0.3.1`이 표시되고 현재 폴더에 `first.html`이 생깁니다. 브라우저에서 열어 **판본 notes-v1, 상위 3개, 질문 4개 모두 완료**를 확인하세요. `--demo`는 가상 질문 4개와 미리 준비한 판정 5건을 재생합니다. `--report`를 생략하면 터미널에만 표시합니다.
+`groundtruth-lab 0.4.0`이 표시되고 현재 폴더에 `first.html`이 생깁니다. 브라우저에서 열어 **판본 notes-v1, 상위 3개, 질문 4개 모두 완료**를 확인하세요. `--demo`는 가상 질문 4개와 미리 준비한 판정 5건을 재생합니다. `--report`를 생략하면 터미널에만 표시합니다.
 
 | 확인할 값 | 예제 결과 | 읽는 방법 |
 | --- | --- | --- |

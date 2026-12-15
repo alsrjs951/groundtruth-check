@@ -8,7 +8,17 @@ from contextlib import suppress
 from pathlib import Path
 
 from .check_cli import _markdown, _summary
+from .cli_files import example_dir
 from .provenance import AuditError, audit, snapshot
+
+_EXAMPLE_FILES = (
+    "past.jsonl",
+    "past-grades.jsonl",
+    "before.jsonl",
+    "after.jsonl",
+    "reviewed.jsonl",
+    "README.md",
+)
 
 
 class _Parser(argparse.ArgumentParser):
@@ -28,7 +38,7 @@ def _parse(command, argv):
         ),
         allow_abbrev=False,
     )
-    parser.add_argument("--policy", required=True, help="Grading rule version")
+    parser.add_argument("--policy", required=save, help="Grading rule version")
     if save:
         parser.add_argument(
             "--context", required=True, type=Path, help="Original context JSONL"
@@ -40,12 +50,22 @@ def _parse(command, argv):
             "--out", required=True, type=Path, help="New private snapshot file"
         )
     else:
-        parser.add_argument(
-            "--baseline", type=Path, required=True, help="Current A context JSONL"
+        source = parser.add_mutually_exclusive_group(required=True)
+        source.add_argument(
+            "--demo",
+            nargs="?",
+            const="stale",
+            choices=("stale", "reviewed", "unchanged", "conflict"),
+            help="Run the fictional library example",
         )
-        parser.add_argument(
-            "--candidate", type=Path, required=True, help="Current B context JSONL"
+        source.add_argument(
+            "--init-example",
+            type=Path,
+            metavar="DIR",
+            help="Copy the library example to a new directory",
         )
+        source.add_argument("--baseline", type=Path, help="Current A context JSONL")
+        parser.add_argument("--candidate", type=Path, help="Current B context JSONL")
         evidence = parser.add_mutually_exclusive_group()
         evidence.add_argument(
             "--history", type=Path, help="Snapshot saved at judgment time"
@@ -56,16 +76,15 @@ def _parse(command, argv):
             help="Count old matches without trusting grades",
         )
         parser.add_argument(
-            "--k", required=True, type=int, help="Top k passages in the supplied order"
+            "--k", type=int, help="Top k passages in the supplied order"
         )
         parser.add_argument(
             "--min-rel",
             type=int,
-            default=1,
             help="Minimum grade for success (default 1)",
         )
         parser.add_argument(
-            "--budget", type=int, help="Cap the next batch, not the audit"
+            "--budget", type=int, help="Cap the next batch of review requests"
         )
         parser.add_argument("--strategy", choices=("round", "short"), default="round")
         parser.add_argument(
@@ -85,7 +104,18 @@ def _parse(command, argv):
                 parser.error("Repeated option")
             seen.add(name)
     args = parser.parse_args(argv)
-    if not save and args.format == "markdown" and args.export:
+    if save:
+        return args
+    if args.init_example:
+        if seen != {"--init-example"}:
+            parser.error("Copy only")
+        return args
+    if args.demo:
+        if seen - {"--demo", "--format", "--export", "--strategy", "--budget"}:
+            parser.error("Use the bundled runs, judgments and settings together")
+    elif None in (args.policy, args.candidate, args.k):
+        parser.error("Missing files or options")
+    if args.format == "markdown" and args.export:
         parser.error("Cannot export in CI mode")
     return args
 
@@ -120,11 +150,17 @@ def _export(target, result):
                     row, reason=pair.reason, request=requests.get((pair.qid, pair.sid))
                 )
             )
+    _directory(
+        target, {"accepted.jsonl": _lines(accepted), "review.jsonl": _lines(review)}
+    )
+
+
+def _directory(target, files):
     target.mkdir(mode=0o700)
     created = []
     try:
-        for name, rows in (("accepted.jsonl", accepted), ("review.jsonl", review)):
-            _write(target / name, _lines(rows))
+        for name, content in files.items():
+            _write(target / name, content)
             created.append(target / name)
     except OSError:
         for path in created:
@@ -158,6 +194,26 @@ def _format(result, style):
     return "\n".join(lines)
 
 
+def _demo(name):
+    folder = example_dir().joinpath("audit")
+    past = folder.joinpath("past.jsonl")
+    before = folder.joinpath("before.jsonl")
+    after = folder.joinpath("after.jsonl")
+    policy = "direct-v1"
+    if name in ("reviewed", "unchanged"):
+        history = snapshot(before, folder.joinpath("reviewed.jsonl"), policy=policy)
+    else:
+        history = snapshot(past, folder.joinpath("past-grades.jsonl"), policy=policy)
+    return dict(
+        baseline=past if name == "conflict" else before,
+        candidate=before if name == "unchanged" else after,
+        history=history,
+        k=2,
+        min_rel=2,
+        policy=policy,
+    )
+
+
 def audit_main(command, argv):
     args = _parse(command, argv)
     try:
@@ -166,17 +222,28 @@ def audit_main(command, argv):
             _write(args.out, data)
             print("Saved a local snapshot. Keep it private.")
             return 0
-        result = audit(
-            args.baseline,
-            args.candidate,
-            policy=args.policy,
-            k=args.k,
-            history=args.history,
-            legacy_qrels=args.legacy_qrels,
-            min_rel=args.min_rel,
-            budget=args.budget,
-            strategy=args.strategy,
+        if args.init_example:
+            folder = example_dir().joinpath("audit")
+            _directory(
+                args.init_example,
+                {name: folder.joinpath(name).read_bytes() for name in _EXAMPLE_FILES},
+            )
+            print("Saved the fictional library example.")
+            return 0
+        inputs = (
+            _demo(args.demo)
+            if args.demo
+            else dict(
+                baseline=args.baseline,
+                candidate=args.candidate,
+                history=args.history,
+                legacy_qrels=args.legacy_qrels,
+                k=args.k,
+                policy=args.policy,
+                min_rel=1 if args.min_rel is None else args.min_rel,
+            )
         )
+        result = audit(**inputs, budget=args.budget, strategy=args.strategy)
         if args.export:
             _export(args.export, result)
         print(_format(result, args.format))

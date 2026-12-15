@@ -1,0 +1,72 @@
+# Can we still use these grades?
+
+[한국어 실습](#예전-판정을-다시-써도-될까요) · [Source and tests](https://github.com/alsrjs951/groundtruth-check/tree/v0.4.0/tests) · [Usage](https://github.com/alsrjs951/groundtruth-check/blob/v0.4.0/docs/usage.en.md)
+
+A fictional library edited its handbook, then changed its search ranking. One passage kept the same ID. A second got a new ID. Using the old grades would clear a change that actually loses an answer.
+
+The three questions ask what proof to bring for a library card, how long to collect a hold and how often to renew a book. A passage can give a direct answer (2), relate to the topic (1) or miss it (0). A query succeeds if either of the first two passages scores 2.
+
+## Run the four outcomes
+
+Run each line separately from a source checkout. With the wheel installed, replace `python3 -B -m groundtruth` with `groundtruth-lab`. Examples run offline.
+
+```sh
+python3 -B -m groundtruth audit --demo --format markdown
+python3 -B -m groundtruth audit --demo reviewed --format markdown
+python3 -B -m groundtruth audit --demo unchanged --format markdown
+python3 -B -m groundtruth audit --demo conflict --format markdown
+```
+
+| Example | What the tool sees | B − A hits | Result |
+| --- | --- | ---: | --- |
+| `stale` (default) | 7 valid grades, 1 changed text and 1 new ID | −1 to +1 | REVIEW 3 |
+| `reviewed` | All 9 current grades | −1 | FAIL 1 |
+| `unchanged` | Same current run twice, all 6 in-scope grades verified | 0 | PASS 0 |
+| `conflict` | One ID refers to two different texts in the runs being compared | No comparison | ERROR 2 |
+
+## Follow the evidence
+
+1. Open [the original context](past.jsonl) and [its grades](past-grades.jsonl). `proof` used to give opening hours, so it scored 0. `hold-v1` gave a location, also 0.
+2. Read [the current baseline](before.jsonl) and [candidate](after.jsonl). `proof` now asks for photo ID and a utility bill. `hold-v2` gives a five-day deadline. Both drop from first to third. The new ranking gains a direct answer about renewals.
+3. A rank-only check cannot see edits. From the **source root**, deliberately supply the stale 0 to reproduce a false PASS. That one score forces A to at most one hit and B to exactly one.
+
+```sh
+python3 -B -m groundtruth check --baseline examples/rerank/before.jsonl \
+  --candidate examples/rerank/after.jsonl --qrels examples/audit/past-grades.jsonl \
+  --k 2 --min-rel 2 --format markdown
+```
+
+4. With a record of the original inputs, `audit` drops the old 0 and leaves the new ID unjudged. A could now have two hits. See [the two new grades](reviewed.jsonl). Both are 2, so A has two hits and B has one. Three queries have the same weight.
+
+## Try the files locally
+
+From the source root, create a fresh folder with the inputs. These commands also work with the installed command. The two audit commands below intentionally exit 3 and 1. Run one at a time.
+
+```sh
+python3 -B -m groundtruth audit --init-example trial
+python3 -B -m groundtruth snapshot --context trial/past.jsonl \
+  --qrels trial/past-grades.jsonl --policy direct-v1 --out trial/old.json
+python3 -B -m groundtruth audit --baseline trial/before.jsonl \
+  --candidate trial/after.jsonl --history trial/old.json --policy direct-v1 \
+  --k 2 --min-rel 2 --budget 1 --export trial/review --format json
+python3 -B -m groundtruth snapshot --context trial/before.jsonl \
+  --qrels trial/reviewed.jsonl --policy direct-v1 --out trial/current.json
+python3 -B -m groundtruth audit --baseline trial/before.jsonl \
+  --candidate trial/after.jsonl --history trial/current.json --policy direct-v1 \
+  --k 2 --min-rel 2 --format markdown
+```
+
+Inspect `trial/review/accepted.jsonl` and `trial/review/review.jsonl` locally. The second file lists both unresolved pairs. Only one has `request: 1`. With a real collection, grade the requested passage first and rerun. An answer can make the other request unnecessary. Here both new grades are needed to prove a loss.
+
+When saving new work, the context must cover every graded passage, including any candidate-only passages. The current baseline happens to include every passage in this fictional rerank. Keep real text, judgments, snapshots and exports private. Never reconstruct a past snapshot from today's text.
+
+## 예전 판정을 다시 써도 될까요?
+
+가상 도서관이 안내문을 고치고 검색 순서도 바꿨습니다. 카드 발급에 필요한 서류, 예약 도서 수령 기한, 연장 횟수를 묻는 질문 세 개를 비교합니다. 상위 두 구절 중 하나라도 질문에 직접 답하면 성공입니다. 위의 네 명령은 소스 루트에서 각각 실행하세요. 설치한 뒤에는 `python3 -B -m groundtruth` 부분을 `groundtruth-lab`으로 바꿉니다.
+
+- **옛 0점을 믿으면 통과합니다.** `proof`에는 원래 개관 시간만 있었습니다. 같은 ID의 본문이 신분증과 공과금 고지서를 안내하는 내용으로 바뀌었습니다. 이전의 0점을 그대로 넣으면 A가 성공할 수 있는 질문이 최대 하나로 제한됩니다.
+- **판본을 확인하면 보류합니다.** 아홉 쌍 중 일곱 쌍은 다시 쓸 수 있습니다. `proof`의 0점은 본문이 달라 보류하고 수령 장소만 설명하던 `hold-v1`의 0점도 새 ID `hold-v2`에 옮기지 않습니다. A는 0~2개, B는 1개라서 아직 하락할 수 있습니다.
+- **두 구절을 확인하면 하락이 드러납니다.** 새 안내는 필요한 서류와 5일의 수령 기한을 각각 명시합니다. 둘 다 2등급입니다. B에서 두 구절은 3위로 내려갑니다. 연장 횟수 질문 하나를 새로 맞혀도 A의 2개에서 B의 1개로 줄어듭니다.
+- **현재 입력도 확인합니다.** 같은 순위를 두 번 주면 동률로 통과합니다. 두 순위에서 같은 ID가 서로 다른 본문을 가리키면 오류 2로 끝납니다. 그때는 판정을 추가하기 전에 비교할 두 순위의 자료부터 맞추세요.
+
+`--init-example trial`은 새 폴더에 가상 입력을 복사합니다. 위 파일 실습에서 `review.jsonl`에는 미판정 두 건이 남고, `--budget 1` 때문에 이번 요청 순번은 한 건에만 붙습니다. 새 판정을 남길 때는 이번에 실제로 읽은 구절을 모두 포함한 입력을 쓰세요. 원래 판정할 때 본 자료가 없으면 `--legacy-qrels`로 겹치는 키만 확인할 수 있습니다.

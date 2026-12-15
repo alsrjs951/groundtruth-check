@@ -11,14 +11,18 @@ permissions:
 jobs:
   retrieval:
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.13"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.13"
+          python-version: ${{ matrix.python }}
       # The source tree includes groundtruth/, examples/ and tests/.
       - name: Check the CLI, API, reports and all four exit codes
         run: python -B -m unittest discover -s tests
@@ -33,3 +37,18 @@ jobs:
             --candidate "$RUNNER_TEMP/trial/improved.jsonl" \
             --qrels "$RUNNER_TEMP/trial/known.jsonl" --k 1 \
             --format markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: Reproduce a stale grade with fictional data
+        shell: bash
+        run: |
+          sample="$RUNNER_TEMP/library"
+          python -B -m groundtruth audit --init-example "$sample"
+          python -B -m groundtruth snapshot --context "$sample/past.jsonl" \
+            --qrels "$sample/past-grades.jsonl" --policy direct-v1 --out "$sample/history.json"
+          # Only this deliberately unresolved fixture should return REVIEW.
+          code=0
+          python -B -m groundtruth audit --baseline "$sample/before.jsonl" \
+            --candidate "$sample/after.jsonl" --policy direct-v1 --k 2 --min-rel 2 \
+            --history "$sample/history.json" --format markdown >> "$GITHUB_STEP_SUMMARY" || code=$?
+          test "$code" -eq 3
+      - name: Verify an unchanged run passes
+        run: python -B -m groundtruth audit --demo unchanged --format markdown >> "$GITHUB_STEP_SUMMARY"

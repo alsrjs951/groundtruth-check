@@ -5,7 +5,7 @@ import os
 import re
 from collections import Counter
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 from typing import Optional
@@ -185,7 +185,7 @@ class Audit:
     """Use to_dict() for sharing. Pairs and decision.next_reviews contain IDs."""
 
     decision: Regression
-    pairs: tuple = field(repr=False)
+    pairs: tuple
     out_of_scope: int
 
     @property

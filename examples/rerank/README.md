@@ -23,6 +23,8 @@ The [before](before.jsonl) and [after](after.jsonl) files contain the complete r
 
 ## Check the passage version first
 
+[See the same rankings with the actual fictional text](../audit/README.md). The `audit` command can catch the stale label before comparing results.
+
 - **New ID**. An older passage `hold-v1` only listed the location of the hold shelf. Its grade 0 says nothing about `hold-v2`. Removing the old row leaves the same bounds.
 - **Reused ID**. The library rewrote `proof`, which used to list opening hours. Its old grade 0 was discarded. The checker only sees IDs and labels. Supplying that stale grade would force a PASS. Check the question, text, passage boundaries and grading rule before carrying any grade forward.
 
