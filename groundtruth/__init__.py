@@ -2,10 +2,16 @@
 
 from .case_comparison import compare_cases
 from .comparison import Comparison, ReviewRequest, compare
+from .provenance import Audit, AuditedPair, AuditError, audit, snapshot
 from .regression import Regression, check, check_cases
 
 __version__ = "0.3.1"
 __all__ = [
+    "Audit",
+    "AuditedPair",
+    "AuditError",
+    "audit",
+    "snapshot",
     "Comparison",
     "ReviewRequest",
     "compare",
