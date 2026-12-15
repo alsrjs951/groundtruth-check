@@ -93,3 +93,35 @@ class AdapterTests(unittest.TestCase):
             review.calculate(sensitivity=True).sensitivity.to_dict(),
             dict(known_pairs=2, pending=False, reverse=2, reopen=0, minimum_changes=1),
         )
+
+    @unittest.skipUnless(os.name == "posix", "Private sessions require POSIX")
+    def test_one_new_passage_in_the_next_search(self):
+        def inputs(rows):
+            a, b = convert(rows)
+            return dict(baseline=a, candidate=b, k=1, min_rel=2, policy="direct-v1")
+
+        data = inputs(self.rows)
+        first = self.root / "review"
+        grades = iter("20")
+        self.assertEqual(
+            run(data, "round", first, None, lambda *_: next(grades)).result.status,
+            "FAIL",
+        )
+        history = self.root / "history.json"
+        run(data, "round", first, None, save_snapshot=history)
+        other = inputs(json.loads(FIXTURE.with_name("next.json").read_text()))
+        other["history"] = history
+        checked = audit(**other)
+        self.assertEqual(checked.status, "REVIEW")
+        self.assertEqual(
+            checked.to_dict()["audit"],
+            {
+                "pairs": 2,
+                "reused": 1,
+                "unresolved": 1,
+                "out_of_scope": 1,
+                "reasons": {"missing": 1},
+            },
+        )
+        last = run(other, "round", self.root / "next", None, lambda *_: "2")
+        self.assertEqual((last.saved, last.result.status), (1, "PASS"))

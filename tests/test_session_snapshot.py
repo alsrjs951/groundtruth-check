@@ -285,3 +285,31 @@ class SnapshotTests(unittest.TestCase):
                 snapshot(self.data["baseline"], grades, policy="direct-v1"),
             )
             self.assertEqual(self.data["history"], original)
+
+    def test_two_comparisons_from_copied_example(self):
+        sample = self.root / "copy"
+        self.assertEqual(self.cli("--init-example", sample).returncode, 0)
+        self.play("22")
+        self.assertEqual(self.save().returncode, 1)
+        report = self.cli(
+            "--baseline",
+            sample / "before.jsonl",
+            "--candidate",
+            sample / "reranked.jsonl",
+            "--history",
+            self.target,
+            "--k",
+            "2",
+            "--policy",
+            "direct-v1",
+            "--min-rel",
+            "2",
+            "--format",
+            "json",
+        )
+        self.assertEqual(report.returncode, 0, report.stderr)
+        data = json.loads(report.stdout)
+        self.assertEqual(data["audit"]["reused"], 9)
+        self.assertEqual(data["audit"]["unresolved"], 0)
+        self.assertEqual(data["delta_hits"], [0, 0])
+        self.assertEqual(data["request_count"], 0)

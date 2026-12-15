@@ -13,6 +13,20 @@ git clone https://github.com/alsrjs951/groundtruth-check.git
 cd groundtruth-check
 ```
 
+## Review once, check the next ranking
+
+In the [five-minute library example](examples/audit/README.md#reuse-a-review-in-five-minutes), you grade two passages. The first candidate loses an answer. A second candidate brings it back. All nine verified grades still apply, so the next comparison passes without asking again.
+
+| What changed? | What to do |
+| --- | --- |
+| Paused partway through | Resume the same inputs with `--session DIR --interactive`. |
+| Finished or paused a review | Save the accepted grades locally with `--session DIR --save-snapshot NEW_FILE`. |
+| New search results | Supply the new inputs and `--history NEW_FILE`. Open a new session for any missing evidence. |
+
+A matching grade can still be wrong. Check sensitive results before carrying them forward. Keep snapshots out of Git and CI.
+
+[한국어 5분 실습](examples/audit/README.md#다음-검색-변경에-판정-쓰기) · [Try your RAG results](examples/rag/README.md#review-only-the-new-passage) · [내 검색 결과로 연습하기](examples/rag/README.md#새-구절만-검수하기)
+
 ## Could one wrong grade change the decision?
 
 In the library example, enter a mistaken `0` for a passage that answers the question. The change passes. You can now check the grade again without editing a file. On macOS or Linux, use a new private folder and run these commands **one at a time**.
@@ -135,12 +149,12 @@ Keep the queries, passage boundaries, document versions and labeling policy fixe
 
 ## Install and contribute
 
-For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.6.0) includes the wheel, source archive and checksums.
+For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.7.0) includes the wheel, source archive and checksums.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.6.0/groundtruth_lab-0.6.0-py3-none-any.whl
+python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.7.0/groundtruth_lab-0.7.0-py3-none-any.whl
 groundtruth-lab check --demo --format markdown
 ```
 

@@ -33,3 +33,9 @@ python3 -B -m groundtruth compare --demo --require-decided
 ## 한국어로 제보할 때
 
 [GitHub Issues](https://github.com/alsrjs951/groundtruth-check/issues)에 버전, 운영체제, 짧은 재현 명령, 기대와 실제 결과, 종료 코드를 알려 주세요. 위 예시처럼 가상 ID와 판정만 사용하세요. 실제 문서, 순위, 검수 이력, 화면 녹화와 로컬 경로는 첨부하지 마세요. 수정할 때는 실패를 재현하는 검사부터 추가하고 위 명령, [한국어 안내](docs/usage.md)와 영어 안내를 함께 확인하세요.
+
+## Reporting a repeated comparison
+
+Use the [library exercise](examples/audit/README.md#reuse-a-review-in-five-minutes) to reproduce the problem. Describe the first decision, number of grades saved, what changed and the next decision. Include only aggregate counts for the fictional example. Do not upload snapshots, even if you cannot see the original text in them.
+
+[실습](examples/audit/README.md#다음-검색-변경에-판정-쓰기)으로 문제를 재현했다면 첫 결과와 저장 건수, 무엇을 바꿨는지, 다음 결과를 적어 주세요. 가상 입력의 집계만 사용합니다. 원문이 보이지 않더라도 스냅샷은 첨부하지 마세요.

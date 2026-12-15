@@ -20,3 +20,8 @@ Which demo or fictional one-query example? Include k, threshold, flags and the s
 
 What decision and exit code did you expect? What happened instead? For a guide issue, which step was unclear?
 예상한 판정과 종료 코드, 실제 결과 또는 안내에서 막힌 단계를 알려 주세요.
+
+**If you compared twice / 두 번 비교했다면**
+
+With fictional inputs only, what changed between runs? How many grades were saved and reused? Leave out snapshots and individual judgments.
+가상 예제에서 무엇을 바꿨나요? 저장 수와 재사용 수만 적고 스냅샷과 개별 등급을 올리지 마세요.

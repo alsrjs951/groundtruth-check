@@ -19,6 +19,7 @@ _EXAMPLE_FILES = (
     "past-grades.jsonl",
     "before.jsonl",
     "after.jsonl",
+    "reranked.jsonl",
     "reviewed.jsonl",
     "README.md",
 )
