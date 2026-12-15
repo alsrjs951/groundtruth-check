@@ -1,0 +1,12 @@
+name: Replay SQLite retrieval
+
+on: pull_request
+permissions:
+  contents: read
+
+jobs:
+  retrieval:
+    uses: alsrjs951/groundtruth-check/.github/workflows/check.yml@0572b8f2ec6b96e2fc71dc1f20a5760f8ebdd7a0
+    with:
+      evaluation-dir: eval
+      replay: sqlite
