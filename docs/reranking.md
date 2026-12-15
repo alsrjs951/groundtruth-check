@@ -66,7 +66,7 @@ Enable `check(..., diagnose=True)` or `check --diagnose --format json`. The norm
 | `CHECK_LABELS` | Only the possible depth exists | Get a trustworthy grade or keep the uncertainty |
 | `EXPAND_POOL` | Neither depth exists | Inspect truncation and candidate generation |
 
-For a smaller budget compare **both depths** to your permitted window. For example, at d = 2 the opening example still depends on a grade even though the full-pool action is `TRY_RERANK`.
+For a smaller budget use `result.diagnosis.action_at(window)` before invoking the reranker. The argument must be an integer at least k. At d = 2 the opening example returns `CHECK_LABELS` even though the full-pool action is `TRY_RERANK`. At d = 1 it returns `EXPAND_WINDOW`. This fifth value means a larger window could help but no ordering in the allowed prefix can pass. Review that limit with the project. Never expand it automatically.
 
 The Python object exposes `result.diagnosis.queries`. Each entry targets no loss on that query alone. It reports the ID, protection, current Δ range, list length, first known hit in A's top k, first known hit and unknown anywhere in B, both local depths and the local action. Ranks are one-based. Missing ranks are `None`. Global depths allow offsets on unprotected queries. Taking the maximum of all local depths can overstate the required window.
 
@@ -76,7 +76,9 @@ Local file version 1 includes `scope` (`check` or `base`), the final `status`, c
 
 ## Check an actual order
 
-`verify_rerank(A, B, C, grades, k=2, window=3)` checks A against B and A against C under identical rules. It accepts mappings and files like `check`. A valid C contains exactly the original IDs per query and preserves the suffix past the window. Version 1 output includes `before`, `after`, `window`, `changed_queries`, `last_changed_rank` (zero if unchanged) and `status`. The verdict comes from the actual C. A no-op can pass when B already passed.
+`verify_rerank(A, B, C, grades, k=2, window=3)` checks A against B and A against C under identical rules. It accepts mappings and files like `check`. A valid C contains exactly the original IDs per query and preserves the suffix past the window. Version 1 output includes `before`, `after`, `window`, `window_action`, `changed_queries`, `last_changed_rank` (zero if unchanged) and `status`. The verdict comes from the actual C. A no-op can pass when B already passed.
+
+`window_action` describes C under the agreed window. It equals `after.diagnosis.action_at(window)`. A valid permutation preserves which orders are reachable in that window. If C already passes the ranking check the action is `NONE`. The PR gate reports this value under `rerank.window_action` for the original rules only. Always follow the final gate status even if this action is `NONE`.
 
 `verify-rerank` returns PASS (0), FAIL (1), ERROR (2) or REVIEW (3). In Python catch `RerankError` and inspect `reason`. `INVALID_INPUT` and `INVALID_WINDOW` indicate invalid comparisons. `POOL_CHANGED` and `OUTSIDE_WINDOW` reject invalid repairs. The [PR gate](../examples/diagnose/README.md#check-a-pull-request) additionally checks the proposed rules and can require review.
 

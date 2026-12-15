@@ -3,6 +3,7 @@
 ## 0.11.0 · 2026-12-16
 
 - Find the smallest reranking window that could pass under favorable or arbitrary missing judgments with `check --diagnose`. Keep k and the actual verdict fixed. [How it works](docs/reranking.md)
+- Use `result.diagnosis.action_at(window)` before a reranker call or read `window_action` after it. `EXPAND_WINDOW` means retrying within that limit cannot help.
 - Check a submitted order with `verify-rerank` or `verify_rerank`. Use `gate --rerank-window 3` to compare a PR with the original candidates. [See five PR runs](https://github.com/alsrjs951/groundtruth-check/pull/20#issuecomment-7743821810) with the same window. Existing file and SQLite checks keep their defaults.
 - Run `groundtruth-lab demo rerank`, then [repair a failing test](examples/diagnose/README.md) with or without a coding agent. [한국어 실습](examples/diagnose/README.md#한국어-실습) · [Optional skill](skills/check-retrieval/SKILL.md)
 

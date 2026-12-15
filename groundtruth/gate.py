@@ -57,6 +57,7 @@ class Gate:
             # The new order under the trusted rules is already in "base".
             data["rerank"] = {
                 "window": self.rerank.window,
+                "window_action": self.rerank.window_action,
                 "changed_queries": self.rerank.changed_queries,
                 "last_changed_rank": self.rerank.last_changed_rank,
                 "before": self.rerank.before.to_dict(),

@@ -56,7 +56,17 @@ python3 -B -m groundtruth check --baseline baseline.jsonl --candidate candidate.
 python3 -B -m groundtruth verify-rerank --baseline baseline.jsonl --candidate candidate.jsonl --reranked reranked.jsonl --qrels known.jsonl --k 1 --window 3 --format json
 ```
 
-Try the second command with `--window 2`. The same answer is now out of reach. Moving it from third place returns ERROR (2) with `OUTSIDE_WINDOW`. Replacing a candidate returns `POOL_CHANGED`. A valid permutation can still fail or need review.
+Try the second command with `--window 2`. The known answer is now out of reach. Moving it from third place returns ERROR (2) with `OUTSIDE_WINDOW`. Replacing a candidate returns `POOL_CHANGED`. A valid permutation can still fail or need review.
+
+**Before spending another reranker call**, try the unchanged order as the output. Use `--reranked candidate.jsonl` in the second command. The result is still FAIL. Read `window_action` for the permitted window. The full-pool `action` stays `TRY_RERANK` for this input.
+
+| Window | `window_action` | Why |
+| ---: | --- | --- |
+| 1 | `EXPAND_WINDOW` | No reordering of one item can help. Review the limit first. |
+| 2 | `CHECK_LABELS` | Passing depends on the unknown grade for `new`. |
+| 3 | `TRY_RERANK` | The known answer can move into first place. |
+
+For a successful fix, expect `NONE`. If even the full pool cannot work, expect `EXPAND_POOL`. Keep the window fixed unless the project explicitly approves a change.
 
 **In Python**, preserve your retriever's order, resolve ties upstream and keep a stable ID on each passage. Map framework results to plain lists. This example reads the `chunk_id` field of each hit.
 
@@ -71,7 +81,7 @@ def evaluate(baseline, retrieved, reordered, grades, *, k, window, critical):
     policy = dict(k=k, min_rel=1, protected_queries=critical)
     initial = check(a, b, grades, diagnose=True, **policy)
     observed = verify_rerank(a, b, c, grades, window=window, **policy)
-    return initial.diagnosis.action, observed.status, observed.exit_code
+    return initial.diagnosis.action_at(window), observed.status, observed.exit_code
 
 assert evaluate(
     {"reset": [{"chunk_id": "guide"}]},
@@ -158,6 +168,8 @@ python3 -B -m groundtruth verify-rerank --baseline baseline.jsonl --candidate ca
 ```
 
 한 줄씩 실행하세요. 첫 명령은 FAIL(1)입니다. `new`가 정답이면 2개로도 충분하고, 판정과 관계없이 통과하려면 3개가 필요합니다. 두 번째는 실제 순서가 통과해 PASS(0)입니다. `--window 2`로 줄이면 범위를 넘겨 ERROR(2)가 됩니다. 후보를 바꿔도 오류입니다. 판정이 부족해 결론이 달라질 수 있으면 REVIEW(3)입니다.
+
+아직 검색을 바꾸지 않았다면 두 번째 명령에서 `--reranked candidate.jsonl`로 같은 순위를 넣어 보세요. 현재 판정은 FAIL입니다. `window_action`은 범위 1이면 확대 검토(`EXPAND_WINDOW`), 2면 미판정 확인(`CHECK_LABELS`), 3이면 재정렬 시도(`TRY_RERANK`)입니다. 전체 후보로도 불가능하면 `EXPAND_POOL`, 이미 통과하면 `NONE`입니다. 허용 범위 자체를 바꾸려면 프로젝트의 별도 판단이 필요합니다.
 
 등급 기준과 보호 질문은 두 명령에서 동일하게 지정합니다. 미판정은 누락하거나 −1로 두세요. 0은 확인된 오답입니다. 같은 ID에서 내용이 바뀌었다면 [판본부터 확인하세요](../audit/README.md). `check --diagnose --details NEW.json`의 질문별 파일은 Git 밖 개인 폴더에서만 사용합니다. 프롬프트, 공개 이슈와 CI에는 올리지 마세요.
 

@@ -40,4 +40,6 @@ groundtruth-lab verify-rerank --baseline baseline.jsonl --candidate candidate.js
   --protect-queries critical.jsonl --format json
 ```
 
+Use `window_action` for the permitted window after the repair, or `rerank.window_action` in a gate. To check feasibility before modifying code, use the original candidate file as `--reranked` too. If `EXPAND_WINDOW` appears, stop retrying the same prefix. A larger window could help, but requires a separate decision. Never silently change the limit. A ranking action of `NONE` cannot override a gate's REVIEW.
+
 Report the observed before and after verdicts, the fixed k and window, and any remaining losses or uncertainty. PASS (0) applies to this sample. FAIL (1) is a regression. ERROR (2) gives no verdict. REVIEW (3) needs more evidence or policy review. Never count a feasible ordering as a verified repair.

@@ -91,6 +91,32 @@ class DiagnosisTests(unittest.TestCase):
                 d.queries[0].first_unknown_rank, 2 if "u" in tail else None
             )
 
+    def test_advice_for_the_permitted_window_keeps_the_original_result(self):
+        a = {"q": ["guide"]}
+        labels = {"q": {"ad": 0, "guide": 1, "second": 0}}
+        result = self.verify(a, {"q": ["ad", "new", "guide"]}, labels, 1)
+        d = result.diagnosis
+        self.assertEqual(d.action_at(1), "EXPAND_WINDOW")
+        self.assertEqual(d.action_at(2), "CHECK_LABELS")
+        self.assertEqual(d.action_at(3), "TRY_RERANK")
+        self.assertEqual(d.action_at(10**20), d.action)
+        self.assertEqual(result.status, "FAIL")
+        for value in (0, -1, 1.0, "1", None, True):
+            with self.assertRaises(ValueError):
+                d.action_at(value)
+        for ids, decision, action in (
+            ([], "FAIL", "EXPAND_POOL"),
+            (["ad", "second"], "FAIL", "EXPAND_POOL"),
+            (["ad", "second", "new"], "FAIL", "EXPAND_WINDOW"),
+            (["ad", "new"], "REVIEW", "CHECK_LABELS"),
+            (["guide"], "PASS", "NONE"),
+        ):
+            result = self.verify(a, {"q": ids}, labels, 2)
+            self.assertEqual(result.status, decision)
+            self.assertEqual(result.diagnosis.action_at(2), action)
+            with self.assertRaises(ValueError):
+                result.diagnosis.action_at(1)
+
     def test_shared_unknowns_must_all_fit_and_do_not_count_as_a_gain(self):
         a, b = {"q": ["b", "c"]}, {"q": ["bad", "c", "b", "good"]}
         known = {"q": {"good": 1, "bad": 0}}

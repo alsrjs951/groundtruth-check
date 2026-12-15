@@ -60,6 +60,9 @@ r = check(baseline, candidate, grades, k=1, diagnose=True)
 assert r.status == "FAIL"
 assert r.diagnosis.possible_depth == 2
 assert r.diagnosis.guaranteed_depth == 3
+assert r.diagnosis.action_at(1) == "EXPAND_WINDOW"
+assert r.diagnosis.action_at(2) == "CHECK_LABELS"
+assert r.diagnosis.action_at(3) == "TRY_RERANK"
 
 # Supply the actual output of your reranker, including the full tail.
 updated = {"reset": ["guide", "ad", "new"]}

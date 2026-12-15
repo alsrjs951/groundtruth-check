@@ -14,6 +14,7 @@ from .diagnosis_cli import (
     write_details,
 )
 from .gate import CANDIDATE, RULE_FILES, GateError, check_gate
+from .rerank_cli import window_advice
 
 
 class _Parser(argparse.ArgumentParser):
@@ -154,6 +155,7 @@ def render(result, fmt):
             f"last changed rank {trial.last_changed_rank or 'none'}"
             f"\n\nMinimum original window · some completion {trial.before.diagnosis.possible_depth or 'none'} · "
             f"all completions {trial.before.diagnosis.guaranteed_depth or 'none'}"
+            f"\n\nBase rules only · {window_advice(trial)}"
         )
     rows = [_row("Base", result.base), _row("Proposed", result.proposed)]
     if fmt == "markdown":

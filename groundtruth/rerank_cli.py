@@ -8,6 +8,19 @@ from .protection import read_protected
 from .rerank import RerankError, verify_rerank
 
 
+def window_advice(result):
+    """Advice about ranking only. A gate can still require a policy review."""
+    tips = {
+        "NONE": "This order passes the ranking check.",
+        "TRY_RERANK": "Another order within the window can pass for every missing grade.",
+        "CHECK_LABELS": "A pass within the window depends on missing judgments.",
+        "EXPAND_WINDOW": "No order in this window can pass. Review the limit before retrying.",
+        "EXPAND_POOL": "No order in the entire submitted list can pass. Check retrieval.",
+    }
+    action = result.window_action
+    return f"Within the agreed window · {action} · {tips[action]}"
+
+
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         raise RerankError("INVALID_INPUT")
@@ -81,6 +94,8 @@ def render(result, fmt):
         "",
         f"Minimum original window · some completion {d.possible_depth or 'none'} · "
         f"all completions {d.guaranteed_depth or 'none'}",
+        "",
+        window_advice(result),
         "",
         "Only the submitted ID order was verified. Both checks use the same baseline.",
     ]

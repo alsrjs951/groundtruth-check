@@ -31,6 +31,34 @@ def trial(order, window=3):
 
 
 class RerankTests(unittest.TestCase):
+    def test_window_action_describes_the_actual_submission(self):
+        candidate = {"q": ["miss", "open", "known", "tail"]}
+        for window, action in (
+            (1, "EXPAND_WINDOW"),
+            (2, "CHECK_LABELS"),
+            (3, "TRY_RERANK"),
+        ):
+            r = verify_rerank(
+                BASE, candidate, candidate, GRADES, k=1, window=window, min_rel=2
+            )
+            self.assertEqual(r.status, "FAIL")
+            self.assertEqual(r.after.diagnosis.action, "TRY_RERANK")
+            self.assertEqual(r.window_action, action)
+            self.assertEqual(r.to_dict()["window_action"], action)
+        # A successful repair must stop the retry loop even if the old order failed.
+        fixed = trial(["known", "miss", "open", "tail"])
+        self.assertEqual(fixed.window_action, "NONE")
+        worse = verify_rerank(
+            BASE,
+            {"q": ["known", "miss"]},
+            {"q": ["miss", "known"]},
+            GRADES,
+            k=1,
+            window=2,
+            min_rel=2,
+        )
+        self.assertEqual(worse.window_action, "TRY_RERANK")
+
     def test_exactly_the_permitted_permutations_of_all_short_lists(self):
         orders = [ids for n in range(5) for ids in permutations("abcd", n)]
         labels = {"q": {"a": 1, "b": 0, "d": -1}}
@@ -224,6 +252,14 @@ class RerankTests(unittest.TestCase):
         good = run("lost.jsonl", "fixed.jsonl", "3", 0)
         self.assertEqual((good["before"]["status"], good["status"]), ("FAIL", "PASS"))
         self.assertEqual(good["last_changed_rank"], 3)
+        self.assertEqual(good["window_action"], "NONE")
+        self.assertEqual(
+            run("lost.jsonl", "lost.jsonl", "2", 1)["window_action"], "EXPAND_WINDOW"
+        )
+        for style in ("text", "markdown"):
+            self.assertIn(
+                "EXPAND_WINDOW", run("lost.jsonl", "lost.jsonl", "2", 1, fmt=style)
+            )
         self.assertEqual(run("fixed.jsonl", "lost.jsonl", "3", 1)["status"], "FAIL")
         self.assertEqual(
             run("unknown.jsonl", "unknown.jsonl", "3", 3)["status"], "REVIEW"

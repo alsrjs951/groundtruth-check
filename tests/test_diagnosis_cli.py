@@ -302,14 +302,25 @@ class DiagnosisCLITests(unittest.TestCase):
             self.assertEqual(invalid["status"], "ERROR")
         good = json.loads(self.run_cli(*command, "3", code=0))
         self.assertEqual(good["rerank"]["before"]["status"], "FAIL")
+        self.assertEqual(good["rerank"]["window_action"], "NONE")
         self.assertEqual(good["rerank"]["changed_queries"], 1)
         self.assertEqual(good["base"]["status"], "PASS")
         self.assertEqual(good["base"]["diagnosis"]["guaranteed_depth"], 2)
         self.assertEqual(good["rerank"]["before"]["diagnosis"]["guaranteed_depth"], 3)
         shutil.copyfile(self.root / "replacement.jsonl", self.pr / "critical.jsonl")
-        self.assertEqual(
-            json.loads(self.run_cli(*command, "3", code=3))["status"], "REVIEW"
-        )
+        changed = json.loads(self.run_cli(*command, "3", code=3))
+        self.assertEqual(changed["status"], "REVIEW")
+        self.assertEqual(changed["rerank"]["window_action"], "NONE")
+        shutil.copyfile(self.root / "lost.jsonl", self.pr / "candidate.jsonl")
+        blocked = json.loads(self.run_cli(*command, "2", code=1))
+        self.assertEqual(blocked["rerank"]["window_action"], "EXPAND_WINDOW")
+        self.assertEqual(blocked["base"]["diagnosis"]["action"], "TRY_RERANK")
+        for style in ("text", "markdown"):
+            summary = self.run_cli(
+                *self.gate, "--format", style, "--rerank-window", "2", code=1
+            )
+            self.assertIn("EXPAND_WINDOW", summary)
+        shutil.copyfile(self.root / "fixed.jsonl", self.pr / "candidate.jsonl")
         self.run_cli(*command, "3", "--replay", "sqlite", code=2)
         (self.base / "candidate.jsonl").unlink()
         self.run_cli(*command, "3", code=2)

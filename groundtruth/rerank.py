@@ -39,11 +39,17 @@ class RerankVerification:
     def exit_code(self):
         return self.after.exit_code
 
+    @property
+    def window_action(self):
+        """Use the new order under the agreed window, even if the whole pool is larger."""
+        return self.after.diagnosis.action_at(self.window)
+
     def to_dict(self):
         return {
             "version": 1,
             "status": self.status,
             "window": self.window,
+            "window_action": self.window_action,
             "changed_queries": self.changed_queries,
             "last_changed_rank": self.last_changed_rank,
             "before": self.before.to_dict(),

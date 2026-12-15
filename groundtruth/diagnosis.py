@@ -4,14 +4,16 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 
-def _action(k, possible, guaranteed):
+def _action(k, possible, guaranteed, window=None):
     if guaranteed == k:
         return "NONE"
-    if guaranteed is not None:
-        return "TRY_RERANK"
-    if possible is not None:
+    if possible is None:
+        return "EXPAND_POOL"
+    if window is not None and possible > window:
+        return "EXPAND_WINDOW"
+    if guaranteed is None or (window is not None and guaranteed > window):
         return "CHECK_LABELS"
-    return "EXPAND_POOL"
+    return "TRY_RERANK"
 
 
 @dataclass(frozen=True)
@@ -56,6 +58,13 @@ class Diagnosis:
     confirmed_losses: int
     at_risk: int
     queries: tuple = field(repr=False)
+    k: int
+
+    def action_at(self, window):
+        """Next investigation for this window. Never change the policy or order."""
+        if type(window) is not int or window < self.k:
+            raise ValueError("Use an integer window at least as large as k.")
+        return _action(self.k, self.possible_depth, self.guaranteed_depth, window)
 
     def to_dict(self):
         """Aggregate only. At-risk counts exclude confirmed losses."""
@@ -168,4 +177,5 @@ class Depths:
             sum(q.delta_hits[1] < 0 for q in self.queries),
             sum(lo < 0 <= hi for lo, hi in (q.delta_hits for q in self.queries)),
             tuple(sorted(self.queries, key=lambda q: q.qid)),
+            self.k,
         )
