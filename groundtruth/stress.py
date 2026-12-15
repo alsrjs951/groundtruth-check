@@ -24,6 +24,9 @@ class StressError(ValueError):
                 "RANKER_ERROR": "The trusted reranker could not run. Check its signature and code locally.",
                 "POOL_CHANGED": "Return each supplied ID exactly once, including the tail.",
                 "OUTSIDE_WINDOW": "Leave every rank after the window in place.",
+                "UNSTABLE": "The original verdict or ranking did not repeat. Use a deterministic reranker.",
+                "EXPORT_BLOCKED": "Save only on a local machine, in a new private directory.",
+                "INVALID_REPLAY": "Use an intact local failure directory with the original test and data.",
             }[reason]
         )
 
@@ -61,10 +64,11 @@ class StressResult:
     order: StressChecks
     ids: StressChecks
     first_failure: Optional[int]
+    replay_calls: int = 0
 
     @property
     def calls(self):
-        return self.trials * self.questions
+        return self.trials * self.questions + self.replay_calls
 
     @property
     def exit_code(self):
@@ -258,6 +262,7 @@ def stress_test(
     strategy="mixed",
     seed=0,
     max_trials=20,
+    save_failure=None,
 ):
     """Test a trusted reranker(query, hits, window) returning the full ID list.
 
@@ -265,11 +270,16 @@ def stress_test(
     Observe reports a loss as REVIEW. Require makes it a failing example.
     """
     policy = _Policy(k, window, min_rel, order, ids, strategy, seed, max_trials)
+    if save_failure is not None:
+        from .stress_replay import export_path, save
+
+        save_failure = export_path(save_failure)
     if not callable(reranker):
         raise StressError("RANKER_ERROR")
     rows, inputs = _load(cases, policy)
     widths = [min(window, len(r["hits"])) for r in rows]
     outcomes = {"order": [], "ids": []}
+    witness = None
     plan = trials(
         widths,
         k=k,
@@ -282,6 +292,13 @@ def stress_test(
     for index, (kind, positions) in enumerate(plan, 1):
         names = _aliases(rows, seed) if kind == "ids" else {}
         status, result = _run(reranker, rows, inputs, window, positions, names)
+        if (
+            save_failure is not None
+            and witness is None
+            and status == "FAIL"
+            and (kind == "original" or getattr(policy, kind) == "require")
+        ):
+            witness = (index, kind, positions, result)
         if kind == "original":
             original, reference = status, result
         else:
@@ -292,6 +309,11 @@ def stress_test(
     )
     id_checks = _checks(ids, outcomes["ids"], int(any(widths)))
     decision, first = _decision(original, order_checks, id_checks)
+    replay_calls = 0
+    if witness is not None:
+        replay_calls = save(
+            save_failure, reranker, rows, inputs, policy, reference, witness
+        )
     return StressResult(
         decision,
         original,
@@ -307,4 +329,5 @@ def stress_test(
         order_checks,
         id_checks,
         first,
+        replay_calls,
     )

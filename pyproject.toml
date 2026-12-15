@@ -50,6 +50,9 @@ only-include = [
   "groundtruth/rerank_demo.py",
   "groundtruth/stress.py",
   "groundtruth/stress_orders.py",
+  "groundtruth/stress_replay.py",
+  "groundtruth/stress_cli.py",
+  "groundtruth/stress_demo.py",
   "groundtruth/rerank.py",
   "groundtruth/rerank_cli.py",
   "groundtruth/provenance.py",
@@ -70,6 +73,7 @@ only-include = [
 ]
 
 [tool.hatch.build.targets.wheel.force-include]
+"examples/stress/ranker.py" = "groundtruth/data/stress/ranker.py"
 "examples/diagnose/starter/catalog.json" = "groundtruth/data/diagnose/starter/catalog.json"
 "examples/diagnose/starter/ranker.py" = "groundtruth/data/diagnose/starter/ranker.py"
 "examples/diagnose/starter/acceptance.py" = "groundtruth/data/diagnose/starter/acceptance.py"
@@ -111,6 +115,7 @@ only-include = [
   ".github/scripts/check_pr.py",
   ".github/ISSUE_TEMPLATE/reproduction.md",
   "examples/diagnose/starter/catalog.json",
+  "examples/stress/ranker.py",
   "examples/diagnose/pull-request.yml",
   "examples/diagnose/README.md",
   "docs/reranking.md",
@@ -162,6 +167,9 @@ only-include = [
   "groundtruth/rerank_demo.py",
   "groundtruth/stress.py",
   "groundtruth/stress_orders.py",
+  "groundtruth/stress_replay.py",
+  "groundtruth/stress_cli.py",
+  "groundtruth/stress_demo.py",
   "groundtruth/rerank.py",
   "groundtruth/rerank_cli.py",
   "groundtruth/provenance.py",
@@ -215,6 +223,7 @@ only-include = [
   "tests/test_verify_rerank.py",
   "tests/test_rerank_starter.py",
   "tests/test_stress.py",
+  "tests/test_stress_replay.py",
   "tests/test_recheck.py",
   "examples/cases.jsonl",
   "examples/answers.jsonl",
