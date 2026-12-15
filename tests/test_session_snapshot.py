@@ -6,12 +6,14 @@ import stat
 import subprocess
 import sys
 import unittest
+from copy import deepcopy
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
-from groundtruth import audit, snapshot
+from groundtruth import AuditError, audit, snapshot
 from groundtruth.audit_cli import _demo
-from groundtruth.audit_session import run
+from groundtruth.audit_session import _locked, run
 
 
 @unittest.skipUnless(os.name == "posix", "Local sessions use POSIX permissions")
@@ -122,3 +124,164 @@ class SnapshotTests(unittest.TestCase):
             self.target.read_bytes(), snapshot(rows, result.grades, policy="direct-v1")
         )
         self.assertEqual(self.target.read_bytes(), _demo("reviewed")["history"])
+
+    def test_refuse_ambiguous_or_nonlocal_writes(self):
+        self.assertEqual(self.save().returncode, 2)
+        self.assertFalse(self.folder.exists())
+        self.play("2?")
+        original = self.progress.read_bytes()
+        for extra in (
+            ("--interactive",),
+            ("--format", "markdown"),
+            ("--budget", "0"),
+            ("--recheck",),
+            ("--export", self.root / "export"),
+            ("--save-snapshot", self.target),
+        ):
+            with self.subTest(extra=extra):
+                result = self.save(*extra)
+                self.assertEqual((result.returncode, result.stdout), (2, ""))
+        for name in ("CI", "GITHUB_ACTIONS"):
+            self.assertEqual(self.save(env={name: "true"}).returncode, 2)
+        self.assertEqual(
+            self.cli("--demo", "--save-snapshot", self.target).returncode, 2
+        )
+        self.assertEqual(self.progress.read_bytes(), original)
+        self.assertEqual(list(self.root.iterdir()), [self.folder])
+
+    def test_existing_names_links_and_missing_parent(self):
+        self.play("2?")
+        original = self.progress.read_bytes()
+        self.target.write_bytes(b"existing")
+        self.assertEqual(self.save().returncode, 2)
+        self.assertEqual(self.target.read_bytes(), b"existing")
+        self.target.unlink()
+        self.target.symlink_to(self.root / "absent")
+        self.assertEqual(self.save().returncode, 2)
+        self.assertTrue(self.target.is_symlink())
+        self.assertFalse(self.target.exists())
+        self.target.unlink()
+        for target in (self.folder, self.progress, self.root / "absent" / "file"):
+            self.target = target
+            self.assertEqual(self.save().returncode, 2)
+        self.assertEqual(self.progress.read_bytes(), original)
+        self.assertEqual(list(self.root.iterdir()), [self.folder])
+
+    def test_lock_damage_and_permissions_block_publication(self):
+        self.play("2?")
+        raw = self.progress.read_bytes()
+        with _locked(self.folder, False):
+            self.assertEqual(self.save().returncode, 2)
+        self.progress.chmod(0o644)
+        self.assertEqual(self.save().returncode, 2)
+        self.progress.chmod(0o600)
+        self.progress.write_bytes(raw[:-3])
+        self.assertEqual(self.save().returncode, 2)
+        self.assertFalse(self.target.exists())
+        self.assertEqual(self.progress.read_bytes(), raw[:-3])
+
+    def test_interruption_and_name_race_never_publish_partial_data(self):
+        self.play("2?")
+        original = self.progress.read_bytes()
+
+        def publish():
+            return run(self.data, "round", self.folder, None, save_snapshot=self.target)
+
+        for action, error in (("os.fsync", OSError), ("os.link", KeyboardInterrupt)):
+            with patch(action, side_effect=error), self.assertRaises(error):
+                publish()
+            self.assertEqual(list(self.root.iterdir()), [self.folder])
+        link = os.link
+
+        def race(temp, target):
+            with self.assertRaises(AuditError), _locked(self.folder, False):
+                self.fail("Snapshot published without the session lock")
+            self.target.write_bytes(b"another writer")
+            link(temp, target)
+
+        with patch("os.link", side_effect=race), self.assertRaises(AuditError):
+            publish()
+        self.assertEqual(self.target.read_bytes(), b"another writer")
+        self.assertEqual(self.progress.read_bytes(), original)
+
+    def test_reject_changed_source_but_revalidate_a_new_comparison(self):
+        self.play("22")
+        self.assertEqual(self.save().returncode, 1)
+        old = self.target.read_bytes()
+        for field, count in (
+            ("question", 3),
+            ("query", 3),
+            ("text", 1),
+            ("boundary", 1),
+            ("policy", 9),
+        ):
+            data = dict(self.data)
+            if field == "policy":
+                data["policy"] += "-changed"
+            else:
+                for side in ("baseline", "candidate"):
+                    rows = [json.loads(x) for x in data[side].read_text().splitlines()]
+                    item = (
+                        rows[0]
+                        if field in ("question", "query")
+                        else next(p for p in rows[0]["passages"] if p["sid"] == "proof")
+                    )
+                    item[field] += " "
+                    data[side] = rows
+            dest = self.root / field
+            with self.subTest(field=field):
+                with self.assertRaises(AuditError):
+                    run(data, "round", self.folder, None, save_snapshot=dest)
+                self.assertFalse(dest.exists())
+                checked = audit(**dict(data, history=old))
+                self.assertEqual(
+                    checked.to_dict()["audit"]["reasons"], {field + "_changed": count}
+                )
+        self.assertEqual(self.target.read_bytes(), old)
+        self.assertEqual(
+            audit(**dict(self.data, history=old, k=1, min_rel=1)).to_dict()["audit"][
+                "reused"
+            ],
+            6,
+        )
+
+    def test_do_not_copy_legacy_or_out_of_scope_grades(self):
+        before = self.data["baseline"]
+        for name, known in (("no-evidence", 0), ("legacy", 0), ("reviewed", 6)):
+            data = dict(_demo("reviewed"), k=1)
+            if name != "reviewed":
+                del data["history"]
+            if name == "legacy":
+                data["legacy_qrels"] = {"card": {"proof": 2}}
+            folder = self.root / name
+            run(data, "round", folder, 0, lambda *_: self.fail())
+            target = self.root / (name + ".json")
+            run(data, "round", folder, None, save_snapshot=target)
+            result = audit(**dict(self.data, history=target))
+            self.assertEqual(result.to_dict()["audit"]["reused"], known)
+            self.assertEqual(result.out_of_scope, 0)
+            if not known:
+                self.assertEqual(
+                    target.read_bytes(), snapshot(before, {}, policy="direct-v1")
+                )
+
+    def test_recheck_a_reused_grade_and_discard_abandoned_edits(self):
+        self.data = _demo("reviewed")
+        original = self.data["history"]
+        current = self.play("")
+        pair = current.next_recheck("all", 1)
+        qid, sid = pair
+        grades = deepcopy(current.grades)
+        updated = 0 if grades[qid][sid] == 2 else 2
+        for key in ("?", "q", "y"):
+            self.play(str(updated) + "q", recheck="all", resolve=lambda *_: key)
+            dest = self.root / ("snapshot" + str(ord(key)))
+            run(self.data, "round", self.folder, None, save_snapshot=dest)
+            if key == "y":
+                grades[qid][sid] = updated
+                self.assertNotEqual(dest.read_bytes(), original)
+            self.assertEqual(
+                dest.read_bytes(),
+                snapshot(self.data["baseline"], grades, policy="direct-v1"),
+            )
+            self.assertEqual(self.data["history"], original)

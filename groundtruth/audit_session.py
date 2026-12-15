@@ -19,10 +19,19 @@ from .review import digest
 _INVALID = "Cannot verify this session. Check the inputs, settings and saved file."
 
 
+def _top_rows(a, b, k):
+    # audit already checked both lists for conflicting shared IDs.
+    candidates = {r["qid"]: r["passages"][:k] for r in b}
+    for row in a:
+        both = row["passages"][:k] + candidates[row["qid"]]
+        unique = {p["sid"]: p for p in both}
+        yield dict(row, passages=list(unique.values()))
+
+
 class Review:
     """Freeze the validated inputs once. Replay only the expected next pair."""
 
-    def __init__(self, inputs, strategy):
+    def __init__(self, inputs, strategy, *, for_snapshot=False):
         data = dict(inputs)
         a, b = (list(_rows(data[name])) for name in ("baseline", "candidate"))
         data.update(baseline=a, candidate=b)
@@ -39,9 +48,10 @@ class Review:
         if data.get("history") is not None:
             data["history"] = sha256(data["history"]).hexdigest()
         self.identity = digest(["groundtruth.review.v1", data, strategy])
-        # Use exactly the rows validated above, even for one-shot iterators.
-        self._contexts = (a, b)
-        self._policy = data["policy"]
+        # Only a save needs to keep the original contexts through replay.
+        if for_snapshot:
+            self.context = _top_rows(a, b, data["k"])
+            self.policy = data["policy"]
         self.events = []
         self.round = 0
         self.seen = set()
@@ -60,20 +70,6 @@ class Review:
         self.passages = {
             p["sid"]: p["text"] for rows in (a, b) for r in rows for p in r["passages"]
         }
-
-    def _top_rows(self):
-        # audit already checked both lists for conflicting shared IDs.
-        a, b = self._contexts
-        k = self.settings["k"]
-        candidates = {r["qid"]: r["passages"][:k] for r in b}
-        for row in a:
-            both = row["passages"][:k] + candidates[row["qid"]]
-            unique = {p["sid"]: p for p in both}
-            yield dict(row, passages=list(unique.values()))
-
-    def snapshot_bytes(self):
-        """Bind the effective grades to this comparison's validated inputs."""
-        return snapshot(self._top_rows(), self.grades, policy=self._policy)
 
     def calculate(self, *, sensitivity=False):
         return check(
@@ -323,7 +319,7 @@ def run(
         raise AuditError("Rechecking requires interactive review.")
     if number is not None and (not recheck or type(number) is not int or number < 1):
         raise AuditError("Choose a positive round number with --recheck.")
-    review = Review(inputs, strategy)
+    review = Review(inputs, strategy, for_snapshot=save_snapshot is not None)
     path = folder / "progress.json"
     with _locked(folder, ask is not None and number in (None, 1)) as new:
         if new:
@@ -334,7 +330,10 @@ def run(
         if save_snapshot is not None:
             # Keep the lock through publication. Never replace any existing name.
             try:
-                _save(save_snapshot, review.snapshot_bytes(), None)
+                raw_snapshot = snapshot(
+                    review.context, review.grades, policy=review.policy
+                )
+                _save(save_snapshot, raw_snapshot, None)
             except FileExistsError:
                 raise AuditError("Choose a new snapshot file.") from None
         if recheck:
