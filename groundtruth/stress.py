@@ -2,6 +2,7 @@
 
 from dataclasses import asdict, dataclass
 from hashlib import sha256
+from math import isfinite
 from pathlib import Path
 from typing import Optional
 
@@ -127,13 +128,18 @@ def _case(row):
     for hit in row["hits"]:
         if not (
             type(hit) is dict
-            and {"id"} <= hit.keys() <= {"id", "text", "title", "snippet"}
+            and {"id"} <= hit.keys() <= {"id", "text", "title", "snippet", "score"}
             and _valid_id(hit["id"])
-            and all(type(v) is str for v in hit.values())
         ):
             raise ValueError
-        for v in hit.values():
-            v.encode("utf-8")
+        for key, value in hit.items():
+            if key == "score":
+                if type(value) not in (float, int) or not isfinite(value):
+                    raise ValueError
+            elif type(value) is str:
+                value.encode("utf-8")
+            else:
+                raise ValueError
         hits.append(hit.copy())
     if row["grades"].keys() - set(row["baseline"]) - {h["id"] for h in hits}:
         raise ValueError

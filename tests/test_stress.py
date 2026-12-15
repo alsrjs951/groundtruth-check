@@ -124,6 +124,25 @@ class StressTests(unittest.TestCase):
         )
         self.assertEqual(evaluate([reverse], fn=memorize).status, "REVIEW")
 
+    def test_retrieval_scores_travel_with_hits_and_grades_stay_out(self):
+        case = sample()
+        for hit, score in zip(case["hits"], (0.75, 0, -0.25)):
+            hit["score"] = score
+        seen = []
+
+        def by_score(query, hits, window):
+            seen.extend((h.get("text"), h["score"]) for h in hits)
+            ranked = sorted(hits[:window], key=lambda h: -h["score"])
+            return [h["id"] for h in ranked + hits[window:]]
+
+        result = evaluate([case], fn=by_score, ids="require", order="require")
+        self.assertEqual(result.status, "PASS")
+        self.assertEqual(seen.count(("private-answer", 0.75)), result.calls)
+        self.assertNotIn("0.75", json.dumps(result.to_dict()))
+        for score in (False, "2", float("inf"), float("nan"), None, {"label": 2}):
+            case["hits"][0]["score"] = score
+            self.rejected("INVALID_CASES", [case])
+
     def test_reject_outputs_even_after_a_confirmed_loss(self):
         for result in (
             None,
