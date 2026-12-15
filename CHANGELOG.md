@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- Try a [fictional library rerank](examples/rerank/README.md) with incomplete judgments, zero-filled grades and two reviewed passages. Includes English and Korean instructions and tests for stale IDs and the three decisions.
+
 ## 0.3.1 · 2026-12-15
 
 First public release of GroundTruth Lab under the [MIT license](LICENSE).

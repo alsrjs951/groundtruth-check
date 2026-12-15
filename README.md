@@ -47,6 +47,8 @@ python3 -B -m groundtruth check --demo reviewed --format markdown
 
 The possible change goes from `[−1, 0]` to `[0, 0]`. The [walkthrough](docs/usage.en.md#resolve-review-with-one-judgment) shows how to request one query and passage ID and rerun the check. A different answer could establish a loss.
 
+**Can missing judgments hide a regression?** In the [library reranking exercise](examples/rerank/README.md), assigning zeros to two unseen passages makes a losing change pass. Compare the same rankings with three judgment files and check what happens when a passage changes its ID or keeps an old one. [한국어 실습](examples/rerank/README.md#도서관-검색-재정렬-실습)
+
 ## Use your own rankings
 
 Provide a baseline, candidate and judgments in [TREC or JSONL format](docs/usage.en.md), or use Python mappings.
