@@ -1,1 +1,1 @@
-{"field": "title", "rewrite": {"remove": "delete"}, "limit": 6}
+{"field": "body", "rewrite": {"remove": "delete"}, "limit": 6}
