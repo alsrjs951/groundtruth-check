@@ -144,6 +144,12 @@ def _parse(command, argv):
             help="Grade one passage at a time on a private terminal. Requires --session DIR",
         )
         parser.add_argument(
+            "--save-snapshot",
+            type=Path,
+            metavar="NEW_FILE",
+            help="Save verified grades from a read-only --session for the next --history (local only)",
+        )
+        parser.add_argument(
             "--export",
             type=Path,
             metavar="DIR",
@@ -171,6 +177,7 @@ def _parse(command, argv):
             "--strategy",
             "--budget",
             "--session",
+            "--save-snapshot",
             "--interactive",
             "--recheck",
             "--recheck-round",
@@ -179,6 +186,20 @@ def _parse(command, argv):
             parser.error("Use the bundled runs, judgments and settings together")
     elif None in (args.policy, args.candidate, args.k):
         parser.error("Missing files or options")
+    if args.save_snapshot and (
+        not args.session
+        or args.interactive
+        or args.export
+        or args.budget is not None
+        or args.format == "markdown"
+        or os.environ.get("CI")
+        or os.environ.get("GITHUB_ACTIONS")
+    ):
+        parser.exit(
+            2,
+            "ERROR · Save locally with --session DIR --save-snapshot NEW_FILE "
+            "in text or JSON mode. Omit --interactive, --export and --budget.\n",
+        )
     if (args.recheck and not args.interactive) or (
         args.recheck_round is not None and not args.recheck
     ):
@@ -303,6 +324,7 @@ def _session(args, inputs):
         audit_session.prompt if args.interactive else None,
         recheck=args.recheck,
         number=args.recheck_round,
+        save_snapshot=args.save_snapshot,
     )
     decision = review.result
     if args.sensitivity:
@@ -311,6 +333,8 @@ def _session(args, inputs):
         )
     reused = review.initial.to_dict()["audit"]["reused"]
     counts = dict(reused=reused, saved=review.saved)
+    if args.save_snapshot:
+        counts["snapshot_pairs"] = sum(map(len, review.grades.values()))
     if review.rechecked:
         counts.update(
             rechecked=review.rechecked,
@@ -332,6 +356,11 @@ def _session(args, inputs):
     else:
         print(_summary(decision))
         print(f"Reused / 재사용 {reused} · Saved / 저장 {review.saved}")
+        if args.save_snapshot:
+            print(
+                f"Snapshot saved / 판정 기록 저장 {counts['snapshot_pairs']} · "
+                "Keep it private. 로컬에 보관하세요."
+            )
         if review.rechecked or args.recheck:
             print(
                 f"Rechecked / 재검수 {review.rechecked} · Disagreements / 불일치 {review.disagreements} · "

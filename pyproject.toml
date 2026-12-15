@@ -131,6 +131,7 @@ only-include = [
   "tests/test_provenance.py",
   "tests/test_audit_cli.py",
   "tests/test_audit_session.py",
+  "tests/test_session_snapshot.py",
   "tests/test_demo_search.py",
   "tests/test_regression.py",
   "tests/test_sensitivity.py",

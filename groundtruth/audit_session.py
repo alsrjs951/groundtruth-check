@@ -12,7 +12,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from .formats import read_judgments
-from .provenance import AuditError, _key, _rows, audit
+from .provenance import AuditError, _key, _rows, audit, snapshot
 from .regression import check
 from .review import digest
 
@@ -39,6 +39,9 @@ class Review:
         if data.get("history") is not None:
             data["history"] = sha256(data["history"]).hexdigest()
         self.identity = digest(["groundtruth.review.v1", data, strategy])
+        # Use exactly the rows validated above, even for one-shot iterators.
+        self._contexts = (a, b)
+        self._policy = data["policy"]
         self.events = []
         self.round = 0
         self.seen = set()
@@ -57,6 +60,20 @@ class Review:
         self.passages = {
             p["sid"]: p["text"] for rows in (a, b) for r in rows for p in r["passages"]
         }
+
+    def _top_rows(self):
+        # audit already checked both lists for conflicting shared IDs.
+        a, b = self._contexts
+        k = self.settings["k"]
+        candidates = {r["qid"]: r["passages"][:k] for r in b}
+        for row in a:
+            both = row["passages"][:k] + candidates[row["qid"]]
+            unique = {p["sid"]: p for p in both}
+            yield dict(row, passages=list(unique.values()))
+
+    def snapshot_bytes(self):
+        """Bind the effective grades to this comparison's validated inputs."""
+        return snapshot(self._top_rows(), self.grades, policy=self._policy)
 
     def calculate(self, *, sensitivity=False):
         return check(
@@ -296,7 +313,10 @@ def run(
     recheck=None,
     number=None,
     resolve=confirm,
+    save_snapshot=None,
 ):
+    if save_snapshot is not None and (ask is not None or budget is not None):
+        raise AuditError("Save a snapshot from a read-only session.")
     if budget is not None and budget < 0:
         raise AuditError("Choose a nonnegative budget.")
     if recheck is not None and (not ask or recheck not in ("sensitive", "all")):
@@ -311,6 +331,12 @@ def run(
         else:
             raw = _read(path)
             review.restore(raw)
+        if save_snapshot is not None:
+            # Keep the lock through publication. Never replace any existing name.
+            try:
+                _save(save_snapshot, review.snapshot_bytes(), None)
+            except FileExistsError:
+                raise AuditError("Choose a new snapshot file.") from None
         if recheck:
             number = number or review.round or 1
             review.next_recheck(recheck, number)
