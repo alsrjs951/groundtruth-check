@@ -18,6 +18,11 @@ on:
         type: boolean
         default: false
         required: false
+      rerank-window:
+        description: For a pure rerank, restrict changes to the first N IDs of the base candidate
+        type: string
+        default: "off"
+        required: false
 
 permissions:
   contents: read
@@ -57,6 +62,7 @@ jobs:
           EVALUATION_DIR: ${{ inputs.evaluation-dir }}
           REPLAY: ${{ inputs.replay }}
           DIAGNOSE: ${{ inputs.diagnose }}
+          RERANK_WINDOW: ${{ inputs.rerank-window }}
         run: |
           set -euo pipefail
           python -IB .github/scripts/check_pr.py | tee -a "$GITHUB_STEP_SUMMARY"

@@ -12,7 +12,10 @@ class DetailError(ValueError):
 
 def diagnosis_json(argv):
     """Recognize an explicit diagnostic JSON request even on parse errors."""
-    diagnostic = any(a.split("=", 1)[0] in ("--diagnose", "--details") for a in argv)
+    diagnostic = any(
+        a.split("=", 1)[0] in ("--diagnose", "--details", "--rerank-window")
+        for a in argv
+    )
     return diagnostic and (
         "--format=json" in argv
         or any(a == "--format" and b == "json" for a, b in zip(argv, argv[1:]))

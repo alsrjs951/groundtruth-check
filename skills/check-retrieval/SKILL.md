@@ -23,7 +23,7 @@ groundtruth-lab check --baseline baseline.jsonl --candidate candidate.jsonl \
   --diagnose --format json
 ```
 
-Read the exit code even if the shell reports failure. For separate base and proposal folders, use `gate --base BASE --proposal PROPOSAL --diagnose --format json`. Follow the final gate decision. Resolve changes to the evaluation separately. A noncomparable base has no diagnosis.
+Read the exit code even if the shell reports failure. For separate base and proposal folders, use `gate --base BASE --proposal PROPOSAL --diagnose --format json`. For a pure rerank of the base candidate, add the agreed `--rerank-window N`. Follow the final gate decision. Resolve changes to the evaluation separately. A noncomparable base has no diagnosis.
 
 - `TRY_RERANK` means a fixed order could pass for all missing grades. Check the allowed window against `guaranteed_depth`. An actual ranker can still fail.
 - `CHECK_LABELS` means a pass depends on missing evidence. Seek a trusted judgment or leave it unresolved.

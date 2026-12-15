@@ -109,6 +109,7 @@ only-include = [
   ".github/scripts/check_pr.py",
   ".github/ISSUE_TEMPLATE/reproduction.md",
   "examples/diagnose/starter/catalog.json",
+  "examples/diagnose/pull-request.yml",
   "examples/diagnose/starter/ranker.py",
   "examples/diagnose/starter/acceptance.py",
   "skills/check-retrieval/SKILL.md",

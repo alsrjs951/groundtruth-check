@@ -52,6 +52,12 @@ def _parse(argv):
         help="Rebuild both searches and verify the full rankings before evaluating.",
     )
     cli.add_argument("--format", choices=("text", "json", "markdown"))
+    cli.add_argument(
+        "--rerank-window",
+        type=int,
+        metavar="N",
+        help="Only reorder the first N entries of the base candidate. Includes diagnostics. Use without --replay.",
+    )
     add_diagnosis(cli)
     args = cli.parse_args(argv)
     flags = [s.split("=", 1)[0] for s in argv if s.startswith("--")]
@@ -140,12 +146,23 @@ def render(result, fmt):
     if result.replay:
         heading += " · SQLite rankings matched"
     changes = "Rule changes: " + (", ".join(result.changes) or "none")
+    if result.rerank is not None:
+        trial = result.rerank
+        changes += (
+            f"\n\nReranking window {trial.window} · original {trial.before.status} → "
+            f"reranked {trial.status} under base rules · changed rankings {trial.changed_queries} · "
+            f"last changed rank {trial.last_changed_rank or 'none'}"
+            f"\n\nMinimum original window · some completion {trial.before.diagnosis.possible_depth or 'none'} · "
+            f"all completions {trial.before.diagnosis.guaranteed_depth or 'none'}"
+        )
     rows = [_row("Base", result.base), _row("Proposed", result.proposed)]
     if fmt == "markdown":
         table = "\n".join(
             "| " + " | ".join(r) + " |" for r in [header, ["---"] * len(header), *rows]
         )
         summary = f"### {heading}\n\n{changes}\n\n{table}\n\n{_advice(result)}"
+        if result.rerank is not None:
+            return summary
         return "\n".join(
             [summary, *diagnosis_lines(result.base, markdown=True, base=True)]
         )
@@ -155,9 +172,10 @@ def render(result, fmt):
             f"{key} {value}" for key, value in zip(header[2:], row[2:]) if value != "-"
         )
         lines.append(f"{row[0]} · {row[1]}" + (f" · {details}" if details else ""))
-    return "\n".join(
-        [*lines, _advice(result), *diagnosis_lines(result.base, base=True)]
+    details = (
+        [] if result.rerank is not None else diagnosis_lines(result.base, base=True)
     )
+    return "\n".join([*lines, _advice(result), *details])
 
 
 def gate_main(argv):
@@ -171,7 +189,11 @@ def gate_main(argv):
             print("Saved the fictional base and proposal.")
             return 0
         result = check_gate(
-            args.base, args.proposal, replay=args.replay, diagnose=args.diagnose
+            args.base,
+            args.proposal,
+            replay=args.replay,
+            diagnose=args.diagnose,
+            rerank_window=args.rerank_window,
         )
         if args.details:
             write_details(args.details, result.base, gate=result)

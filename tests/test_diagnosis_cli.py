@@ -292,3 +292,25 @@ class DiagnosisCLITests(unittest.TestCase):
         failed = json.loads(self.run_cli(*args, code=2))
         self.assertEqual(failed["status"], "ERROR")
         self.assertFalse(self.out.exists())
+
+    def test_gate_can_lock_the_base_candidate_before_evaluating_a_repair(self):
+        shutil.copyfile(self.root / "lost.jsonl", self.base / "candidate.jsonl")
+        shutil.copyfile(self.root / "fixed.jsonl", self.pr / "candidate.jsonl")
+        command = (*self.gate, "--format=json", "--rerank-window")
+        for bad in ("1", "2", "0", "marker-invalid"):
+            invalid = json.loads(self.run_cli(*command, bad, code=2))
+            self.assertEqual(invalid["status"], "ERROR")
+        good = json.loads(self.run_cli(*command, "3", code=0))
+        self.assertEqual(good["rerank"]["before"]["status"], "FAIL")
+        self.assertEqual(good["rerank"]["changed_queries"], 1)
+        self.assertEqual(good["base"]["status"], "PASS")
+        self.assertEqual(good["base"]["diagnosis"]["guaranteed_depth"], 2)
+        self.assertEqual(good["rerank"]["before"]["diagnosis"]["guaranteed_depth"], 3)
+        shutil.copyfile(self.root / "replacement.jsonl", self.pr / "critical.jsonl")
+        self.assertEqual(
+            json.loads(self.run_cli(*command, "3", code=3))["status"], "REVIEW"
+        )
+        self.run_cli(*command, "3", "--replay", "sqlite", code=2)
+        (self.base / "candidate.jsonl").unlink()
+        self.run_cli(*command, "3", code=2)
+        self.run_cli(*self.gate, code=3)

@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from groundtruth import RerankError, check, verify_rerank
+from groundtruth import GateError, RerankError, check, check_gate, verify_rerank
 
 
 BASE = {"q": ["known"]}
@@ -110,6 +110,9 @@ class RerankTests(unittest.TestCase):
         self.assertEqual((r.before.status, r.after.status), ("PASS", "FAIL"))
 
     def test_invalid_contract_is_not_a_decision(self):
+        for value in (True, False, 0, -1, "3", 2.0):
+            with self.assertRaisesRegex(GateError, "window"):
+                check_gate("", "", rerank_window=value)
         for k, window in [
             (2, 1),
             (1, 0),
