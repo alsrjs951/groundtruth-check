@@ -26,6 +26,8 @@ jobs:
       # The source tree includes groundtruth/, examples/ and tests/.
       - name: Check the CLI, API, reports and all four exit codes
         run: python -B -m unittest discover -s tests
+      - name: Show three reranking outcomes on a fictional query
+        run: python -B -m groundtruth demo rerank --format markdown >> "$GITHUB_STEP_SUMMARY"
       # Replace this fixture with approved, non-sensitive test runs.
       - name: Generate toy results
         run: python -B -m groundtruth check --init-example "$RUNNER_TEMP/trial"
@@ -154,7 +156,7 @@ jobs:
           python -B -m groundtruth gate --init-example "$trial"
           check_fictional_ranking() {
             python -B -m groundtruth gate --base "$trial/base" \
-              --proposal "$trial/proposal" --format markdown >> "$GITHUB_STEP_SUMMARY"
+              --proposal "$trial/proposal" --diagnose --format markdown >> "$GITHUB_STEP_SUMMARY"
           }
           cp "$trial/replacement.jsonl" "$trial/proposal/critical.jsonl"
           code=0

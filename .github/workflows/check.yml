@@ -13,6 +13,11 @@ on:
         type: string
         default: files
         required: false
+      diagnose:
+        description: Show minimum reranking windows under the original rules
+        type: boolean
+        default: false
+        required: false
 
 permissions:
   contents: read
@@ -51,6 +56,7 @@ jobs:
           MERGE_SHA: ${{ github.sha }}
           EVALUATION_DIR: ${{ inputs.evaluation-dir }}
           REPLAY: ${{ inputs.replay }}
+          DIAGNOSE: ${{ inputs.diagnose }}
         run: |
           set -euo pipefail
           python -IB .github/scripts/check_pr.py | tee -a "$GITHUB_STEP_SUMMARY"

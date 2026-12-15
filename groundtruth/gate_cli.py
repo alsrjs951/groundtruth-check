@@ -5,6 +5,14 @@ import json
 from pathlib import Path
 
 from .cli_files import example_dir
+from .diagnosis_cli import (
+    DetailError,
+    add_diagnosis,
+    diagnosis_json,
+    diagnosis_lines,
+    validate_details,
+    write_details,
+)
 from .gate import CANDIDATE, RULE_FILES, GateError, check_gate
 
 
@@ -44,6 +52,7 @@ def _parse(argv):
         help="Rebuild both searches and verify the full rankings before evaluating.",
     )
     cli.add_argument("--format", choices=("text", "json", "markdown"))
+    add_diagnosis(cli)
     args = cli.parse_args(argv)
     flags = [s.split("=", 1)[0] for s in argv if s.startswith("--")]
     if len(set(flags)) != len(flags):
@@ -136,32 +145,42 @@ def render(result, fmt):
         table = "\n".join(
             "| " + " | ".join(r) + " |" for r in [header, ["---"] * len(header), *rows]
         )
-        return f"### {heading}\n\n{changes}\n\n{table}\n\n{_advice(result)}"
+        summary = f"### {heading}\n\n{changes}\n\n{table}\n\n{_advice(result)}"
+        return "\n".join(
+            [summary, *diagnosis_lines(result.base, markdown=True, base=True)]
+        )
     lines = [heading, changes]
     for row in rows:
         details = ", ".join(
             f"{key} {value}" for key, value in zip(header[2:], row[2:]) if value != "-"
         )
         lines.append(f"{row[0]} · {row[1]}" + (f" · {details}" if details else ""))
-    return "\n".join([*lines, _advice(result)])
+    return "\n".join(
+        [*lines, _advice(result), *diagnosis_lines(result.base, base=True)]
+    )
 
 
 def gate_main(argv):
-    fmt = None
+    fmt = "json" if diagnosis_json(argv) else None
     try:
         args = _parse(argv)
         fmt = args.format
+        validate_details(args)
         if args.init_example:
             _init(args.init_example)
             print("Saved the fictional base and proposal.")
             return 0
-        result = check_gate(args.base, args.proposal, replay=args.replay)
+        result = check_gate(
+            args.base, args.proposal, replay=args.replay, diagnose=args.diagnose
+        )
+        if args.details:
+            write_details(args.details, result.base, gate=result)
         print(render(result, fmt))
         return result.exit_code
     except (OSError, ValueError, OverflowError) as err:
         message = (
             str(err)
-            if isinstance(err, GateError)
+            if isinstance(err, (GateError, DetailError))
             else "Use a new writable folder for the example."
         )
         if fmt == "json":

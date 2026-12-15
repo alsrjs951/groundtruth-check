@@ -88,6 +88,8 @@ class Objects:
 def run(env, read):
     mode = env.get("REPLAY", "files")
     require(mode in ("files", "sqlite"))
+    diagnose = env.get("DIAGNOSE", "false")
+    require(diagnose in ("true", "false"))
     names = RULE_FILES + SEARCH_FILES if mode == "sqlite" else RULE_FILES
     require(
         env["GITHUB_EVENT_NAME"] == "pull_request"
@@ -109,7 +111,12 @@ def run(env, read):
         old, new = Path(tmp) / "base", Path(tmp) / "merge"
         repo.copy(base, parts, old, names)
         repo.copy(merge, parts, new, (*names, CANDIDATE))
-        return check_gate(old, new, replay="sqlite" if mode == "sqlite" else None)
+        return check_gate(
+            old,
+            new,
+            replay="sqlite" if mode == "sqlite" else None,
+            diagnose=diagnose == "true",
+        )
 
 
 def main(env, read=fetch):

@@ -127,6 +127,29 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("| Proposed | PASS |", summary)
         self.run_case(GitObjects("fixed", True), 3, "Rule changes: protection")
 
+    def test_diagnosis_is_optional_and_uses_only_base_rules(self):
+        plain = self.run_case(GitObjects("lost"), 1, "### FAIL")
+        self.assertNotIn("Reranking at", plain)
+        for variant, changed, code in (
+            ("lost", True, 1),
+            ("unknown", False, 3),
+            ("fixed", False, 0),
+            ("fixed", True, 3),
+        ):
+            f = GitObjects(variant, changed)
+            f.env["DIAGNOSE"] = "true"
+            body = self.run_case(
+                f, code, "Reranking at fixed Success@2 (base rules only)"
+            )
+            self.assertEqual(body.count("Reranking at"), 1)
+            self.assertIn("all completions", body)
+            if variant == "lost":
+                self.assertIn("| 3 | 3 | 3 | 1 | 0 |", body)
+        f = GitObjects("lost")
+        f.env["DIAGNOSE"] = "private-marker"
+        self.run_case(f, 2, "### ERROR")
+        self.assertFalse(f.requested)
+
     def sqlite_objects(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -154,8 +177,10 @@ class WorkflowTest(unittest.TestCase):
                 (folder / "policy.json").write_bytes(b'{"k": 1, "min_rel": 2}')
             f = GitObjects(exercise=root)
             f.env["REPLAY"] = "sqlite"
+            f.env["DIAGNOSE"] = "true"
             out = self.run_case(f, status, text)
             self.assertEqual("SQLite rankings matched" in out, status != 2)
+            self.assertEqual("Reranking at" in out, status != 2)
             self.assertEqual(
                 sum(k.startswith("blobs/") for k in f.requested),
                 9 + int(name == "policy"),
