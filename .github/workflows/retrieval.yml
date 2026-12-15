@@ -169,6 +169,23 @@ jobs:
           cp "$trial/base/critical.jsonl" "$trial/proposal/critical.jsonl"
           check_fictional_ranking
 
+      - name: Reject an out-of-window edit and recheck a permitted repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          trial="$RUNNER_TEMP/compare-rules"
+          verify_fictional_rerank() {
+            python -B -m groundtruth verify-rerank \
+              --baseline "$trial/base/baseline.jsonl" --candidate "$trial/lost.jsonl" \
+              --reranked "$trial/fixed.jsonl" --qrels "$trial/base/known.jsonl" \
+              --protect-queries "$trial/base/critical.jsonl" --k 2 --min-rel 2 \
+              --window "$1" --format markdown >> "$GITHUB_STEP_SUMMARY"
+          }
+          code=0
+          verify_fictional_rerank 2 || code=$?
+          test "$code" -eq 2
+          verify_fictional_rerank 3
+
       - name: Replay a fictional SQLite regression and reject a stale file
         shell: bash
         run: |

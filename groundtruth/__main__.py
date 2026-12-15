@@ -73,6 +73,10 @@ def load_sessions(args):
 
 
 def main():
+    if sys.argv[1:2] == ["verify-rerank"]:
+        from .rerank_cli import main as verify
+
+        return verify(sys.argv[2:])
     if sys.argv[1:3] == ["demo", "rerank"]:
         from .rerank_demo import main as demo
 
