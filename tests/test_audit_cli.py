@@ -163,6 +163,20 @@ class Commands(unittest.TestCase):
             [dict(qid=Q, sid=S, reason="unverified", request=None)],
         )
 
+    def test_missing_inputs_explain_the_required_flags_without_values(self):
+        text = self.cli(0, "audit", "--help")
+        required = "--baseline, --candidate, --policy and --k"
+        self.assertIn(required, " ".join(text.split()))
+        error = subprocess.run(
+            [sys.executable, "-B", "-m", "groundtruth", "audit", "--baseline", self.a],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(error.returncode, 2)
+        self.assertIn(required, error.stderr)
+        self.assertNotIn(str(self.tmp), error.stderr)
+
     def test_budget_and_options(self):
         self.cli(
             3,

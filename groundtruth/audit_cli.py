@@ -11,6 +11,7 @@ from .check_cli import _markdown, _summary
 from .cli_files import example_dir
 from .provenance import AuditError, audit, snapshot
 
+_INPUTS = "For files, supply --baseline, --candidate, --policy and --k."
 _EXAMPLE_FILES = (
     "past.jsonl",
     "past-grades.jsonl",
@@ -24,7 +25,12 @@ _EXAMPLE_FILES = (
 class _Parser(argparse.ArgumentParser):
     def error(self, message):
         # argparse may include a path, a policy or an unexpected user argument.
-        self.exit(2, f"ERROR · Invalid options. See {self.prog} --help.\n")
+        suggestion = (
+            "Use --context, --qrels, --policy and a new --out path."
+            if self.prog.endswith(" snapshot")
+            else _INPUTS
+        )
+        self.exit(2, f"ERROR · Invalid options. {suggestion} See {self.prog} --help.\n")
 
 
 def _parse(command, argv):
@@ -35,6 +41,12 @@ def _parse(command, argv):
             "Bind grades to the actual inputs used at judgment time."
             if save
             else "Check grade reuse and Success@k. PASS 0, FAIL 1, ERROR 2, REVIEW 3."
+        ),
+        epilog=(
+            "Use the actual context shown during grading. Keep the file private."
+            if save
+            else _INPUTS + " Use --history for reuse or --legacy-qrels to count "
+            "overlap only. Omit both to start without grades."
         ),
         allow_abbrev=False,
     )

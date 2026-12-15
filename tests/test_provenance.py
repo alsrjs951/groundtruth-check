@@ -259,6 +259,27 @@ class TestRecovery(unittest.TestCase):
                 self.assertEqual(actual.decision.next_reviews[0].sid, S)
                 self.assertIsNone(next(p.label for p in actual.pairs if p.sid == S))
 
+    def test_exact_unicode_and_first_mismatch(self):
+        old = run(S)
+        old[0]["passages"][0]["text"] = "café"
+        current = deepcopy(old)
+        current[0]["passages"][0]["text"] = "cafe\u0301"
+        history = snapshot(old, {Q: {S: 2}}, policy=POLICY)
+
+        def reason(policy=POLICY):
+            return (
+                result(current, current, history=history, policy=policy).pairs[0].reason
+            )
+
+        self.assertEqual(reason(), "text_changed")
+        current[0]["passages"][0]["boundary"] += "!"
+        self.assertEqual(reason(), "boundary_changed")
+        current[0]["query"] += "!"
+        self.assertEqual(reason(), "query_changed")
+        current[0]["question"] += "!"
+        self.assertEqual(reason(), "question_changed")
+        self.assertEqual(reason("new rubric"), "policy_changed")
+
     def test_query_and_policy_scope(self):
         for field in ("question", "query", "policy"):
             a, b = run(S), run(T)
