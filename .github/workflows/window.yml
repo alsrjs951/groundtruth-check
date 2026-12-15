@@ -1,0 +1,13 @@
+name: Check a reranking change
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    uses: alsrjs951/groundtruth-check/.github/workflows/check.yml@95bbd71fd0c7d8e083b45c517a9477b7635aa24c
+    with:
+      evaluation-dir: eval
+      rerank-window: "3"
