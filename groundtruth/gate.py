@@ -9,6 +9,7 @@ from .formats import read_judgments, read_run
 from .protection import read_protected
 from .regression import Regression, check
 from .session import unique_keys
+from .sqlite_search import ReplayError, verify
 
 
 RULE_FILES = ("baseline.jsonl", "known.jsonl", "critical.jsonl", "policy.json")
@@ -26,6 +27,7 @@ class Gate:
     base: Optional[Regression]
     proposed: Regression
     changes: tuple
+    replay: Optional[str] = None
 
     @property
     def status(self):
@@ -43,6 +45,7 @@ class Gate:
 
     def to_dict(self):
         return {
+            **({"replay": self.replay} if self.replay else {}),
             "status": self.status,
             "changes": list(self.changes),
             "base": self.base.to_dict() if self.base else {"status": "NOT_COMPARABLE"},
@@ -106,11 +109,12 @@ class _Rules:
                 yield field
 
 
-def check_gate(base, proposal):
+def check_gate(base, proposal, *, replay=None):
     """Read separate folders. The candidate always comes from the proposal.
 
     Only compare across identical query sets. Even when the base is not
     comparable, validate it before returning a review instead of an error.
+    With replay="sqlite", require fixed inputs and freshly matched rankings.
     """
     message = "Check the two distinct evaluation directories."
     try:
@@ -119,11 +123,27 @@ def check_gate(base, proposal):
             p.is_symlink() or not p.is_dir() for p in (base, proposal)
         ) or base.samefile(proposal):
             raise ValueError
+        if replay is not None:
+            message = "Use sqlite for replay."
+            if replay != "sqlite":
+                raise ValueError
+            message = "Check the evaluation files and the 16 MiB size limit."
+            for folder, names in (
+                (base, RULE_FILES),
+                (proposal, (*RULE_FILES, CANDIDATE)),
+            ):
+                if any(
+                    _file(folder, name).stat().st_size > 16 * 1024 * 1024
+                    for name in names
+                ):
+                    raise ValueError
         message = "Check the base evaluation files."
         old = _Rules.load(base)
         message = "Check the proposed evaluation files and candidate."
         new = _Rules.load(proposal)
         candidate, _ = read_run(_file(proposal, CANDIDATE), "rank")
+        if replay:
+            verify(base, proposal, old, new, candidate)
         proposed = new.compare(candidate)
 
         message = "Check the base evaluation files."
@@ -132,6 +152,8 @@ def check_gate(base, proposal):
         else:
             old.compare(old.baseline)
             original = None
-        return Gate(original, proposed, tuple(old.changes(new)))
+        return Gate(original, proposed, tuple(old.changes(new)), replay)
+    except ReplayError as exc:
+        raise GateError(str(exc)) from None
     except (OSError, TypeError, ValueError, OverflowError, RecursionError):
         raise GateError(message) from None

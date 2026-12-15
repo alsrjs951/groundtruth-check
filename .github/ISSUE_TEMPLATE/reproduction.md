@@ -31,3 +31,7 @@ If using query protection, include the overall and protected statuses and counts
 For `gate`, name the fictional step, the changed field, both decisions and the final exit code. Omit real IDs, directory names, event payloads and workflow logs.
 
 `gate`는 가상 실습 단계, 변경 항목, 양쪽 판정과 최종 종료 코드만 알려 주세요. 실제 ID·폴더명·이벤트 내용·실행 로그는 제외하세요.
+
+For SQLite, mention your Python SQLite version if known, whether the built-in demo works, and the first fictional step that differed (generate, replay or evaluate). Never attach a database, corpus, real queries or ranking files.
+
+SQLite는 확인 가능한 경우 Python의 SQLite 버전과 내장 실습 동작 여부, 처음 달라진 가상 단계(생성·재검색·판정)를 적어 주세요. DB·원문·실제 질문·순위 파일은 첨부하지 마세요.

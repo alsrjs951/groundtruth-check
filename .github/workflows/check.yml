@@ -8,6 +8,11 @@ on:
         type: string
         default: eval
         required: false
+      replay:
+        description: Use files for precomputed rankings or sqlite to rebuild both searches
+        type: string
+        default: files
+        required: false
 
 permissions:
   contents: read
@@ -45,6 +50,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           MERGE_SHA: ${{ github.sha }}
           EVALUATION_DIR: ${{ inputs.evaluation-dir }}
+          REPLAY: ${{ inputs.replay }}
         run: |
           set -euo pipefail
           python -IB .github/scripts/check_pr.py | tee -a "$GITHUB_STEP_SUMMARY"

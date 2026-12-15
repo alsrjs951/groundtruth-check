@@ -166,3 +166,25 @@ jobs:
           test "$code" -eq 3
           cp "$trial/base/critical.jsonl" "$trial/proposal/critical.jsonl"
           check_fictional_ranking
+
+      - name: Replay a fictional SQLite regression and reject a stale file
+        shell: bash
+        run: |
+          set -euo pipefail
+          sample="$RUNNER_TEMP/sqlite"
+          python -B -m groundtruth demo sqlite --init-example "$sample"
+          check_sqlite_ranking() {
+            python -B -m groundtruth gate --replay sqlite --base "$sample/base" \
+              --proposal "$sample/proposal" --format markdown >> "$GITHUB_STEP_SUMMARY"
+          }
+          code=0
+          check_sqlite_ranking || code=$?
+          test "$code" -eq 1
+          cp "$sample/repair.json" "$sample/proposal/retrieval.json"
+          code=0
+          check_sqlite_ranking || code=$?
+          test "$code" -eq 2
+          python -B -m groundtruth retrieve sqlite --input "$sample/proposal" \
+            --out "$sample/fresh.jsonl"
+          mv "$sample/fresh.jsonl" "$sample/proposal/candidate.jsonl"
+          check_sqlite_ranking

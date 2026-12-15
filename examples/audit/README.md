@@ -1,6 +1,6 @@
 # Can we still use these grades?
 
-[한국어 실습](#5분-실습으로-수령-기한-지키기) · [Source and tests](https://github.com/alsrjs951/groundtruth-check/tree/v0.9.0/tests) · [Usage](https://github.com/alsrjs951/groundtruth-check/blob/v0.9.0/docs/usage.en.md)
+[한국어 실습](#5분-실습으로-수령-기한-지키기) · [Source and tests](https://github.com/alsrjs951/groundtruth-check/tree/v0.10.0/tests) · [Usage](https://github.com/alsrjs951/groundtruth-check/blob/v0.10.0/docs/usage.en.md)
 
 A fictional library edited its handbook, then changed its search ranking. One passage kept the same ID. A second got a new ID. Using the old grades would clear a change that actually loses an answer.
 
@@ -71,7 +71,7 @@ groundtruth-lab audit --baseline "$work/before.jsonl" --candidate "$work/reranke
   --policy direct-v1 --k 2 --min-rel 2 --history "$work/grades.json" --format markdown
 ```
 
-If a grade was wrong, [correct it](#correct-a-grade-in-five-minutes) on the original inputs and save to a fresh filename. Previously saved copies do not update. For a new passage that needs a new judgment, try the [RAG example](https://github.com/alsrjs951/groundtruth-check/blob/v0.9.0/examples/rag/README.md#review-only-the-new-passage).
+If a grade was wrong, [correct it](#correct-a-grade-in-five-minutes) on the original inputs and save to a fresh filename. Previously saved copies do not update. For a new passage that needs a new judgment, try the [RAG example](https://github.com/alsrjs951/groundtruth-check/blob/v0.10.0/examples/rag/README.md#review-only-the-new-passage).
 
 ## Correct a grade in five minutes
 
@@ -89,7 +89,7 @@ python3 -B -m groundtruth audit --demo --session "$HOME/library-fix" --sensitivi
 3. **FAIL (1)**. Resume regular review. Enter `2` for the five-day pickup deadline. With both answers confirmed, the new ranking loses one successful query.
 4. **Read only**. The sensitivity row is `9 | 6 | 0 | 1`. Nine grades are known. Six could each reverse the result by crossing the threshold. None could reopen it. One edit is enough for an opposite outcome to be possible.
 
-You can also try `python3 -B -m groundtruth audit --demo reviewed --sensitivity --format markdown` without a session. Influential grades can be correct. Two errors can cancel each other out, so correcting just one may introduce a wrong decision. Consider `--recheck all` when you suspect multiple mistakes. See the [guide](https://github.com/alsrjs951/groundtruth-check/blob/v0.9.0/docs/usage.en.md#recheck-a-grade) and [RAG adapter](https://github.com/alsrjs951/groundtruth-check/blob/v0.9.0/examples/rag/README.md).
+You can also try `python3 -B -m groundtruth audit --demo reviewed --sensitivity --format markdown` without a session. Influential grades can be correct. Two errors can cancel each other out, so correcting just one may introduce a wrong decision. Consider `--recheck all` when you suspect multiple mistakes. See the [guide](https://github.com/alsrjs951/groundtruth-check/blob/v0.10.0/docs/usage.en.md#recheck-a-grade) and [RAG adapter](https://github.com/alsrjs951/groundtruth-check/blob/v0.10.0/examples/rag/README.md).
 
 ## Five-minute review
 
@@ -230,7 +230,7 @@ groundtruth-lab audit --baseline "$work/before.jsonl" --candidate "$work/reranke
   --policy direct-v1 --k 2 --min-rel 2 --history "$work/grades.json" --format markdown
 ```
 
-잘못 입력했다면 원래 판본에서 [다시 검수](#5분-재검수-실습)하고 다른 이름으로 저장하세요. 과거에 저장한 사본은 바뀌지 않습니다. [새 구절만 검수하는 RAG 실습](https://github.com/alsrjs951/groundtruth-check/blob/v0.9.0/examples/rag/README.md#새-구절만-검수하기)도 따라 해 보세요.
+잘못 입력했다면 원래 판본에서 [다시 검수](#5분-재검수-실습)하고 다른 이름으로 저장하세요. 과거에 저장한 사본은 바뀌지 않습니다. [새 구절만 검수하는 RAG 실습](https://github.com/alsrjs951/groundtruth-check/blob/v0.10.0/examples/rag/README.md#새-구절만-검수하기)도 따라 해 보세요.
 
 ### 5분 재검수 실습
 
@@ -248,7 +248,7 @@ python3 -B -m groundtruth audit --demo --session "$HOME/library-fix" --sensitivi
 3. **하락(1)** · 일반 검수로 돌아와 수령 기한이 5일인 구절에 `2`를 입력합니다. 성공 수가 2개에서 1개로 줄어듭니다.
 4. **읽기 전용** · 민감도 표에 `9 | 6 | 0 | 1`이 표시됩니다. 판정 9개 중 6개는 한 건만 바꿔도 결론이 뒤집힙니다. 보류로 돌아가는 판정은 없고 반대 결과가 가능해지는 최소 수정 수는 1개입니다.
 
-영향이 큰 판정도 맞을 수 있습니다. 서로 상쇄되는 오류 두 개 중 하나만 고치면 오히려 틀릴 수 있으므로 여러 오류가 의심되면 `--recheck all`로 전체를 확인하세요. [재검수 안내](https://github.com/alsrjs951/groundtruth-check/blob/v0.9.0/docs/usage.md#판정-다시-확인하기) · [내 RAG 결과 변환](https://github.com/alsrjs951/groundtruth-check/blob/v0.9.0/examples/rag/README.md#내-rag-검색-결과로-실습하기)
+영향이 큰 판정도 맞을 수 있습니다. 서로 상쇄되는 오류 두 개 중 하나만 고치면 오히려 틀릴 수 있으므로 여러 오류가 의심되면 `--recheck all`로 전체를 확인하세요. [재검수 안내](https://github.com/alsrjs951/groundtruth-check/blob/v0.10.0/docs/usage.md#판정-다시-확인하기) · [내 RAG 결과 변환](https://github.com/alsrjs951/groundtruth-check/blob/v0.10.0/examples/rag/README.md#내-rag-검색-결과로-실습하기)
 
 ### 5분 검수 실습
 
@@ -262,7 +262,7 @@ python3 -B -m groundtruth audit --demo --interactive --session "$HOME/library-de
 2. **REVIEW** · 예약 도서 수령 기한에서 `?`로 보류합니다. 종료 코드 3입니다. 같은 명령을 다시 실행합니다.
 3. **FAIL** · 같은 구절에 5일이라고 나와 있으므로 `2`를 입력합니다. 성공 질문이 2개에서 1개로 줄어 하락(1)으로 끝납니다.
 
-다른 새 폴더에서 첫 점수를 일부러 `0`이나 `1`로 바꾸면 A가 성공할 수 있는 질문이 최대 하나여서 한 건만으로 PASS(0)입니다. 잘못된 점수가 결론을 뒤집는 예입니다. [내 검색 결과에 적용하기](https://github.com/alsrjs951/groundtruth-check/blob/v0.9.0/docs/usage.md#로컬에서-검수-마치기)
+다른 새 폴더에서 첫 점수를 일부러 `0`이나 `1`로 바꾸면 A가 성공할 수 있는 질문이 최대 하나여서 한 건만으로 PASS(0)입니다. 잘못된 점수가 결론을 뒤집는 예입니다. [내 검색 결과에 적용하기](https://github.com/alsrjs951/groundtruth-check/blob/v0.10.0/docs/usage.md#로컬에서-검수-마치기)
 
 ### 판정 근거
 
