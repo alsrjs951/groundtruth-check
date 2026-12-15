@@ -2,7 +2,7 @@
 
 [한국어 실습](#내-rag-검색-결과로-실습하기) · [Example input](results.json) · [Adapter](convert.py) · [Pull request workflow](retrieval.yml)
 
-A library visitor asks how long they can borrow a laptop. The new ranker moves the four-hour answer below an announcement about paintings. Does the change lose the answer at your cutoff? Try the fictional example locally, then map your own retriever's output to the same fields. You need Python 3.9+ and the [source](https://github.com/alsrjs951/groundtruth-check/tree/v0.8.0).
+A library visitor asks how long they can borrow a laptop. The new ranker moves the four-hour answer below an announcement about paintings. Does the change lose the answer at your cutoff? Try the fictional example locally, then map your own retriever's output to the same fields. You need Python 3.9+ and the [source](https://github.com/alsrjs951/groundtruth-check/tree/v0.9.0).
 
 ## Protect a RAG query
 
@@ -77,6 +77,8 @@ Keep input, output and session folders outside your repository. Only copy fictio
 
 ## Copy a PR check
 
+If a pull request may change the evaluation files too, use [the two-revision workflow](../gate/README.md#set-up-a-pull-request). [Export these two questions](../gate/README.md#use-your-rag-results) as rank IDs to try it. The following example reads one revision.
+
 [retrieval.yml](retrieval.yml) is a complete check for a different repository. It uses **rank IDs and a judgment file**. The private audit contexts above stay local. To exercise it with public fictional data, install the [wheel](../../docs/usage.en.md#try-it-offline), then run the following in your target repository with new paths.
 
 ```sh
@@ -88,6 +90,8 @@ printf '%s\n' '{"qid":"recover"}' > eval/critical.jsonl
 Copy [retrieval.yml](retrieval.yml) to `.github/workflows/retrieval.yml` and include only the workflow and `eval/{baseline,candidate,known,critical}.jsonl` in a test PR. It verifies the download against the release checksums and writes aggregate Markdown. After the real check passes, a fictional example expects PASS, a protected FAIL, then a fixed PASS. Only that example accepts the deliberate failure. Review changes to the selection and baseline separately. A contributor can weaken the test by changing either file. No real snapshot or session is needed. Replacing the candidate with `regressed.jsonl` returns FAIL (1), and `pending.jsonl` returns REVIEW (3). Invalid input exits 2. All three stop the job. For your own fixture, use approved [rank and grade files](../../docs/usage.en.md#compare-your-own-runs) and set the depth and threshold. Keep IDs and labels stable across versions.
 
 ## 내 RAG 검색 결과로 실습하기
+
+[이 두 질문을 순위 ID로 변환](../gate/README.md#내-rag에-연결하기)해 기준 커밋과 PR의 판정을 함께 확인할 수도 있습니다. 기존 `retrieval.yml`은 한 판본만 읽습니다.
 
 가상 도서관의 검색 결과에서 노트북 대여 시간이 적힌 구절이 2위로 밀렸습니다. 위 [첫 명령 묶음](#one-query-two-cutoffs)을 소스 루트에서 한 줄씩 실행하세요. macOS·Linux의 개인 터미널과 새 폴더를 사용합니다. Python 3.9 이상이면 별도 모델이나 API 키가 필요 없습니다.
 

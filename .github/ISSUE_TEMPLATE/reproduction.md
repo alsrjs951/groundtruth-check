@@ -27,3 +27,7 @@ With fictional inputs only, what changed between runs? How many grades were save
 가상 예제에서 무엇을 바꿨나요? 저장 수와 재사용 수만 적고 스냅샷과 개별 등급을 올리지 마세요.
 
 If using query protection, include the overall and protected statuses and counts from a fictional example. 질문을 지정했다면 가상 예제의 전체·지정 판정과 집계도 적어 주세요.
+
+For `gate`, name the fictional step, the changed field, both decisions and the final exit code. Omit real IDs, directory names, event payloads and workflow logs.
+
+`gate`는 가상 실습 단계, 변경 항목, 양쪽 판정과 최종 종료 코드만 알려 주세요. 실제 ID·폴더명·이벤트 내용·실행 로그는 제외하세요.

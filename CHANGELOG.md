@@ -1,5 +1,11 @@
 # Changes
 
+## 0.9.0 · 2026-12-15
+
+- Compare one candidate against the original and proposed evaluation files with `groundtruth-lab gate` or `check_gate(base, proposal)`. A base loss still fails. Rule changes require review even when both columns pass.
+- Run a [read-only GitHub.com PR check](examples/gate/README.md#set-up-a-pull-request) on approved fictional files. Inspect [the live example](https://github.com/alsrjs951/groundtruth-check/pull/14#issuecomment-7737396623). Review changes to the caller separately.
+- Try the [library exercise](examples/gate/README.md#five-minute-exercise), [한국어 실습](examples/gate/README.md#5분-실습) or [RAG adapter](examples/gate/README.md#use-your-rag-results). Existing checks and sessions remain available.
+
 ## 0.8.0 · 2026-12-15
 
 - Add `--protect-queries FILE` to `check` and `audit` and `protected_queries` to the Python API. A protected query losing its last qualifying hit fails the comparison even when total hits rise. Missing protected IDs are input errors.

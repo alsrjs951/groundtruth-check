@@ -4,7 +4,7 @@
 
 Use it before merging a change to a retriever, a reranker or a search index. A query succeeds when at least one passage in its top `k` meets your relevance threshold. The check runs locally on Python 3.9+ with no runtime dependencies.
 
-[Three-minute walkthrough](docs/usage.en.md) · [한국어 안내](docs/usage.md) · [Example search engine](examples/regression/README.md) · [PR check](.github/workflows/retrieval.yml) · [Releases](https://github.com/alsrjs951/groundtruth-check/releases) · [MIT](LICENSE)
+[Three-minute walkthrough](docs/usage.en.md) · [한국어 안내](docs/usage.md) · [Example search engine](examples/regression/README.md) · [PR check](examples/gate/README.md) · [실습](examples/gate/README.md#5분-실습) · [Releases](https://github.com/alsrjs951/groundtruth-check/releases) · [MIT](LICENSE)
 
 After downloading the source, you can run the examples offline without installing anything. No model or API key is required.
 
@@ -12,6 +12,20 @@ After downloading the source, you can run the examples offline without installin
 git clone https://github.com/alsrjs951/groundtruth-check.git
 cd groundtruth-check
 ```
+
+## Would the pull request pass under the original rules?
+
+A search update loses the pickup deadline. Changing the protected list makes the new test pass. Try the **same candidate** under both sets of rules in a fresh directory.
+
+```sh
+python3 -B -m groundtruth gate --init-example trial
+cp trial/replacement.jsonl trial/proposal/critical.jsonl
+python3 -B -m groundtruth gate --base trial/base --proposal trial/proposal --format markdown
+```
+
+Expect **Base FAIL · Proposed PASS · Final FAIL** (exit 1). Both totals are 2 of 3. Restore the original protection and recover the missing answer to reach 3 of 3. Changing even a legitimate grade requires separate review.
+
+[Try the repair](examples/gate/README.md#five-minute-exercise) · [Bring RAG rankings](examples/gate/README.md#use-your-rag-results) · [Copy a workflow](examples/gate/pull-request.yml) · [See seven real PR runs on fictional inputs](https://github.com/alsrjs951/groundtruth-check/pull/14#issuecomment-7737396623)
 
 ## Catch a lost answer even when the total passes
 
@@ -146,7 +160,7 @@ Unjudged passages keep their positions. A shared passage for the same query rece
 
 ## Check a pull request
 
-Save the old and new rankings for the same questions, then supply a partial judgment file. This example uses the [installed command](#install-and-contribute) and JSONL files you provide. Set `k` and the positive grade threshold to match your task.
+For a comparison across commits, use the [reusable check](examples/gate/README.md#set-up-a-pull-request). For a single set of rules, save the old and new rankings for the same questions, then supply a partial judgment file. This example uses the [installed command](#install-and-contribute) and JSONL files you provide. Set `k` and the positive grade threshold to match your task.
 
 ```sh
 groundtruth-lab check --baseline before.jsonl --candidate after.jsonl \
@@ -159,6 +173,7 @@ In [GitHub Actions](.github/workflows/retrieval.yml), the example appends the ag
 
 ## Choose the question
 
+- **Did the PR also change the evaluation?** Use `gate` to compare the candidate under the base and proposed rules.
 - **Can I reuse these labels?** Record the context with `snapshot` when grading. Run `audit` with both current contexts before accepting a change. Keep real snapshots private.
 - **Could the hit count drop?** Run `check` for a non-decrease test. Ask for review IDs locally with `--requests`.
 - **Who won?** Use `compare` for a strict lead or a tie, and `--goal scores` for exact sample scores.
@@ -169,12 +184,12 @@ Keep the queries, passage boundaries, document versions and labeling policy fixe
 
 ## Install and contribute
 
-For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.8.0) includes the wheel, source archive and checksums.
+For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.9.0) includes the wheel, source archive and checksums.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.8.0/groundtruth_lab-0.8.0-py3-none-any.whl
+python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.9.0/groundtruth_lab-0.9.0-py3-none-any.whl
 groundtruth-lab check --demo --format markdown
 ```
 
