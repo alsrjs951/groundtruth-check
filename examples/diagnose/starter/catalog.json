@@ -1,0 +1,18 @@
+{
+  "queries": {
+    "card": "card proof",
+    "pickup": "pickup deadline",
+    "renew": "renewal limit"
+  },
+  "passages": {
+    "proof": {"title": "Card proof", "snippet": "Show proof of address for a library card"},
+    "card-overview": {"title": "Your library card", "snippet": "Card applications are free"},
+    "fees": {"title": "Printing fees", "snippet": "Check your balance"},
+    "returns": {"title": "Returning a book", "snippet": "Return items near the pickup desk before the loan deadline"},
+    "pickup-map": {"title": "Pickup desk map", "snippet": "The pickup desk is upstairs"},
+    "hold-v2": {"title": "Pickup deadline for holds", "snippet": "Collect reserved books within seven days"},
+    "renew-limit": {"title": "Renewal limit", "snippet": "The renewal limit is two"},
+    "renew-guide": {"title": "Renewal guide", "snippet": "Choose renewal in the app"},
+    "account": {"title": "Your account", "snippet": "View loans and holds"}
+  }
+}

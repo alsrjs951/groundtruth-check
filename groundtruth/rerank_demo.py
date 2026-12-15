@@ -2,7 +2,10 @@
 
 import argparse
 import json
+from pathlib import Path
 
+from .cli_files import example_dir
+from .gate import RULE_FILES
 from .regression import check
 
 
@@ -54,6 +57,24 @@ class _Parser(argparse.ArgumentParser):
         self.exit(2, "ERROR · Check the options for demo rerank.\n")
 
 
+def _init(target):
+    root = example_dir()
+    library = root.joinpath("gate")
+    starter = root.joinpath("diagnose").joinpath("starter")
+    sources = {
+        **{name: library.joinpath("eval").joinpath(name) for name in RULE_FILES},
+        "candidate.jsonl": library.joinpath("lost.jsonl"),
+        "catalog.json": starter.joinpath("catalog.json"),
+        "ranker.py": starter.joinpath("ranker.py"),
+        "test_search.py": starter.joinpath("acceptance.py"),
+    }
+    data = {name: resource.read_bytes() for name, resource in sources.items()}
+    target.mkdir(mode=0o700)
+    for name, content in data.items():
+        with (target / name).open("xb") as f:
+            f.write(content)
+
+
 def main(argv):
     parser = _Parser(
         prog="groundtruth-lab demo rerank",
@@ -61,10 +82,30 @@ def main(argv):
         allow_abbrev=False,
         epilog="This illustration exits 0. Use check or gate to enforce a decision.",
     )
-    parser.add_argument("--format", choices=("text", "json", "markdown"))
-    if sum(x.split("=", 1)[0] == "--format" for x in argv) > 1:
-        parser.error("Repeated format.")
-    fmt = parser.parse_args(argv).format
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--format", choices=("text", "json", "markdown"))
+    group.add_argument(
+        "--init-example",
+        type=Path,
+        metavar="NEW_DIR",
+        help="Write a small failing unittest and fictional ranker to a new directory.",
+    )
+    flags = [x.split("=", 1)[0] for x in argv if x.startswith("--")]
+    if len(set(flags)) != len(flags):
+        parser.error("Repeated option.")
+    args = parser.parse_args(argv)
+    if args.init_example:
+        try:
+            _init(args.init_example)
+        except (ValueError, OSError):
+            parser.exit(
+                2, "ERROR · Use a new writable directory for the reranking exercise.\n"
+            )
+        print(
+            "Created a fictional ranker and test. Run unittest discovery in that directory."
+        )
+        return 0
+    fmt = args.format
     data = list(scenarios())
     if fmt == "json":
         print(json.dumps({"demo": "rerank", "k": 2, "cases": data}, sort_keys=True))

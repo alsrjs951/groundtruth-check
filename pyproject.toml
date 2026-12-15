@@ -68,6 +68,9 @@ only-include = [
 ]
 
 [tool.hatch.build.targets.wheel.force-include]
+"examples/diagnose/starter/catalog.json" = "groundtruth/data/diagnose/starter/catalog.json"
+"examples/diagnose/starter/ranker.py" = "groundtruth/data/diagnose/starter/ranker.py"
+"examples/diagnose/starter/acceptance.py" = "groundtruth/data/diagnose/starter/acceptance.py"
 "examples/gate/eval/baseline.jsonl" = "groundtruth/data/gate/eval/baseline.jsonl"
 "examples/gate/eval/candidate.jsonl" = "groundtruth/data/gate/eval/candidate.jsonl"
 "examples/gate/eval/critical.jsonl" = "groundtruth/data/gate/eval/critical.jsonl"
@@ -105,6 +108,10 @@ only-include = [
   ".github/workflows/check.yml",
   ".github/scripts/check_pr.py",
   ".github/ISSUE_TEMPLATE/reproduction.md",
+  "examples/diagnose/starter/catalog.json",
+  "examples/diagnose/starter/ranker.py",
+  "examples/diagnose/starter/acceptance.py",
+  "skills/check-retrieval/SKILL.md",
   "examples/gate/README.md",
   "examples/gate/pull-request.yml",
   "examples/sqlite/pull-request.yml",
@@ -199,6 +206,7 @@ only-include = [
   "tests/test_diagnosis.py",
   "tests/test_diagnosis_cli.py",
   "tests/test_verify_rerank.py",
+  "tests/test_rerank_starter.py",
   "tests/test_recheck.py",
   "examples/cases.jsonl",
   "examples/answers.jsonl",
