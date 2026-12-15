@@ -1,5 +1,11 @@
 # Changes
 
+## 0.5.0 · 2026-12-15
+
+- [Finish a pending audit](examples/audit/README.md#five-minute-review) on macOS or Linux with `audit --interactive --session DIR`. Save each grade, pause and resume on the same inputs. Stop at PASS or FAIL.
+- Read back an aggregate summary with `--session DIR --format json`. Changed inputs and damaged progress are rejected. Keep the session private.
+- Follow the [English](docs/usage.en.md#finish-a-review-locally) or [Korean](docs/usage.md#로컬에서-검수-마치기) guide to use your own rankings. Existing non-session audits, exports, checks and comparisons keep their previous formats.
+
 ## 0.4.0 · 2026-12-15
 
 - Save the original question, query, source span, passage text and grading policy as fingerprints alongside grades with `snapshot`. Keep the file local.

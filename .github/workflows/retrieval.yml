@@ -52,3 +52,27 @@ jobs:
           test "$code" -eq 3
       - name: Verify an unchanged run passes
         run: python -B -m groundtruth audit --demo unchanged --format markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: Check both decisions after fictional local grades
+        shell: bash
+        run: |
+          python -B - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from groundtruth.audit_cli import _demo
+          from groundtruth.audit_session import run
+
+          with TemporaryDirectory() as root:
+              for grade, expected in (("2", 1), ("1", 0), ("0", 0)):
+                  folder = Path(root) / grade
+                  def play():
+                      return run(_demo("stale"), "round", folder, 1, lambda *_: grade)
+                  first = play()
+                  assert first.result.exit_code == (3 if expected else 0)
+                  last = play()
+                  assert last.result.exit_code == expected
+                  assert len(last.events) == (2 if expected else 1)
+          PY
+          code=0
+          python -B -m groundtruth audit --demo reviewed --format markdown >> "$GITHUB_STEP_SUMMARY" || code=$?
+          test "$code" -eq 1
+          echo "Fictional review · 3 paths checked · 1 resumed loss · 2 early passes" >> "$GITHUB_STEP_SUMMARY"
