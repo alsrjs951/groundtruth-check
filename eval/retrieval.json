@@ -1,1 +1,1 @@
-{"field": "title", "rewrite": {"remove": "delete"}, "limit": 6}
+{"field":"private-marker","limit":6,"rewrite":{}}
