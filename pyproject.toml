@@ -74,6 +74,7 @@ only-include = [
 
 [tool.hatch.build.targets.wheel.force-include]
 "examples/stress/ranker.py" = "groundtruth/data/stress/ranker.py"
+"examples/stress/acceptance.py" = "groundtruth/data/stress/acceptance.py"
 "examples/diagnose/starter/catalog.json" = "groundtruth/data/diagnose/starter/catalog.json"
 "examples/diagnose/starter/ranker.py" = "groundtruth/data/diagnose/starter/ranker.py"
 "examples/diagnose/starter/acceptance.py" = "groundtruth/data/diagnose/starter/acceptance.py"
@@ -116,6 +117,8 @@ only-include = [
   ".github/ISSUE_TEMPLATE/reproduction.md",
   "examples/diagnose/starter/catalog.json",
   "examples/stress/ranker.py",
+  "examples/stress/acceptance.py",
+  "examples/stress/pull-request.yml",
   "examples/diagnose/pull-request.yml",
   "examples/diagnose/README.md",
   "docs/reranking.md",

@@ -256,6 +256,7 @@ class StressCliTests(unittest.TestCase):
             self.assertEqual((data["first_failure"], data["replay_calls"]), (4, 6))
             for code in (1, 0):
                 env = {"GROUNDTRUTH_RANKER": str(script)}
+                command("unittest", "discover", "-s", app, module=False, code=code)
                 command(
                     "unittest", "discover", "-s", loss, module=False, env=env, code=code
                 )

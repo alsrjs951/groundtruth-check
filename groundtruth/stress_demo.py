@@ -38,8 +38,15 @@ def _cases():
 
 def starter(target):
     data = "".join(json.dumps(r) + "\n" for r in _cases())
-    code = example_dir().joinpath("stress").joinpath("ranker.py").read_bytes()
-    write_new(target, {"cases.jsonl": data.encode(), "ranker.py": code})
+    sample = example_dir().joinpath("stress")
+    write_new(
+        target,
+        {
+            "cases.jsonl": data.encode(),
+            "ranker.py": sample.joinpath("ranker.py").read_bytes(),
+            "test_search.py": sample.joinpath("acceptance.py").read_bytes(),
+        },
+    )
 
 
 def _last(query, hits, window):

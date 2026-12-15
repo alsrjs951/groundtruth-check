@@ -161,7 +161,7 @@ def main(argv):
         if args.init_example:
             starter(args.init_example)
             print(
-                "Created cases.jsonl and ranker.py. Use --k 2 --window 3 --min-rel 2 --order require."
+                "Created cases.jsonl, ranker.py and test_search.py. Run unittest discovery in that directory."
             )
             return 0
         # Convenience for ordinary print() output. Trusted code is not sandboxed.
