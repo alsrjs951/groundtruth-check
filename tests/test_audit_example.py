@@ -70,6 +70,8 @@ class LibraryTests(unittest.TestCase):
             ("stale", 3, [-1, 1], 7),
             ("reviewed", 1, [-1, -1], 9),
             ("unchanged", 0, [0, 0], 6),
+            ("reranked", 0, [0, 0], 9),
+            ("fixed", 0, [1, 1], 9),
             ("conflict", 2, None, None),
         ):
             proc = cli("--demo", name, "--format", "json")
@@ -84,6 +86,29 @@ class LibraryTests(unittest.TestCase):
             for word in ("proof", "pickup", "five days", "utility", str(DATA)):
                 self.assertNotIn(word, proc.stdout + proc.stderr)
         self.assertEqual(cli("--demo").returncode, 3)
+
+    def test_protected_deadline_and_repair(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "library"
+            self.assertEqual(cli("--init-example", folder).returncode, 0)
+            for name, code, hits in (("reranked", 1, 2), ("fixed", 0, 3)):
+                result = cli(
+                    "--demo",
+                    name,
+                    "--protect-queries",
+                    folder / "critical.jsonl",
+                    "--format",
+                    "json",
+                )
+                self.assertEqual(result.returncode, code)
+                summary = json.loads(result.stdout)
+                self.assertEqual(summary["protection"]["overall"], "PASS")
+                self.assertEqual(summary["protection"]["confirmed_losses"], code)
+                self.assertEqual(summary["a_hits"], [2, 2])
+                self.assertEqual(summary["b_hits"], [hits, hits])
+                self.assertEqual(summary["audit"]["reused"], 9)
+                self.assertFalse(summary["request_count"])
+                self.assertNotIn("pickup", result.stdout + result.stderr)
 
     def test_installed_example_contract(self):
         with TemporaryDirectory() as tmp:

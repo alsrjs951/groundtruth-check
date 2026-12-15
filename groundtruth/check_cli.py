@@ -225,11 +225,11 @@ def _summary(result):
     }
     protection = result.protection
     if protection:
-        message = {
-            "PASS": "전체 성공 수와 지정 질문의 성공이 유지됩니다.",
-            "FAIL": "전체 성공 수 또는 지정 질문의 성공이 감소합니다. 변경을 검토하세요.",
-            "REVIEW": "전체 또는 지정 질문의 하락 여부를 확인할 판정이 더 필요합니다.",
-        }
+        message["PASS"] = "전체 성공 수가 줄지 않고 지정 질문의 성공도 유지됩니다."
+        if protection.confirmed_losses:
+            message["FAIL"] = "기존에 성공한 지정 질문에서 정답을 찾지 못합니다."
+        if protection.unresolved:
+            message["REVIEW"] = "지정 질문의 하락 여부를 확인할 판정이 더 필요합니다."
     span = f"{low:+d}" if low == high else f"{low:+d}~{high:+d}"
     lines = [
         f"{result.status}  Success@{result.k} · {result.questions}개 질문 · B−A {span}개",
@@ -260,11 +260,11 @@ def _markdown(result):
     }
     protection = result.protection
     if protection:
-        message = {
-            "PASS": "No drop in total hits or loss on a protected query.",
-            "FAIL": "Total hits dropped or a protected query lost its hit.",
-            "REVIEW": "A total drop or a protected loss is still possible. Review locally.",
-        }
+        message["PASS"] = "No drop in total hits or loss on a protected query."
+        if protection.confirmed_losses:
+            message["FAIL"] = "A protected query lost its last qualifying hit."
+        if protection.unresolved:
+            message["REVIEW"] = "A protected query could lose its hit. Review locally."
     low, high = result.delta_hits
     lines = [
         f"### {result.status} · Success@{result.k}",
@@ -279,7 +279,7 @@ def _markdown(result):
     if protection:
         lines += [
             "",
-            "| Overall | Protection | Protected queries | Confirmed losses | Unresolved losses |",
+            "| Overall | Protection | Protected queries | Confirmed losses | Possible losses (unconfirmed) |",
             "| --- | --- | ---: | ---: | ---: |",
             f"| {protection.overall} | {protection.status} | {protection.queries} "
             f"| {protection.confirmed_losses} | {protection.unresolved} |",

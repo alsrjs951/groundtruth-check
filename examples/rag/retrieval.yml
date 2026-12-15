@@ -19,8 +19,8 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
-          url=https://github.com/alsrjs951/groundtruth-check/releases/download/v0.7.0
-          wheel=groundtruth_lab-0.7.0-py3-none-any.whl
+          url=https://github.com/alsrjs951/groundtruth-check/releases/download/v0.8.0
+          wheel=groundtruth_lab-0.8.0-py3-none-any.whl
           curl -fsSL --retry 3 -o "$wheel" "$url/$wheel"
           curl -fsSL --retry 3 -o SHA256SUMS "$url/SHA256SUMS"
           grep -F "  $wheel" SHA256SUMS | sha256sum -c -
@@ -33,8 +33,8 @@ jobs:
           "$RUNNER_TEMP/retrieval/bin/python" -I -B -m groundtruth check \
             --baseline eval/baseline.jsonl --candidate eval/candidate.jsonl \
             --qrels eval/known.jsonl --k 1 --min-rel 1 \
-            --sensitivity --format markdown >> "$GITHUB_STEP_SUMMARY"
-      - name: Check reuse on the bundled fictional library
+            --protect-queries eval/critical.jsonl --sensitivity --format markdown >> "$GITHUB_STEP_SUMMARY"
+      - name: Show the total, a protected loss and recovery on the fictional library
         shell: bash
         run: |
           set -euo pipefail
@@ -46,3 +46,10 @@ jobs:
           "$py" -I -B -m groundtruth audit --baseline "$sample/before.jsonl" \
             --candidate "$sample/reranked.jsonl" --policy direct-v1 --k 2 --min-rel 2 \
             --history "$sample/history.json" --format markdown >> "$GITHUB_STEP_SUMMARY"
+          # Only this fictional regression is expected to return 1.
+          code=0
+          "$py" -I -B -m groundtruth audit --demo reranked \
+            --protect-queries "$sample/critical.jsonl" --format markdown >> "$GITHUB_STEP_SUMMARY" || code=$?
+          test "$code" -eq 1
+          "$py" -I -B -m groundtruth audit --demo fixed \
+            --protect-queries "$sample/critical.jsonl" --format markdown >> "$GITHUB_STEP_SUMMARY"

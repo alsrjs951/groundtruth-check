@@ -13,6 +13,26 @@ git clone https://github.com/alsrjs951/groundtruth-check.git
 cd groundtruth-check
 ```
 
+## Catch a lost answer even when the total passes
+
+A library reranker finds the renewal limit and loses the pickup deadline. Two out of three questions still succeed. To keep the deadline searchable, list its ID in [critical.jsonl](examples/audit/critical.jsonl) before evaluating the change. Run these three commands separately from the source root.
+
+```sh
+python3 -B -m groundtruth audit --demo reranked --format markdown
+python3 -B -m groundtruth audit --demo reranked --protect-queries examples/audit/critical.jsonl --format markdown
+python3 -B -m groundtruth audit --demo fixed --protect-queries examples/audit/critical.jsonl --format markdown
+```
+
+| Ranking | Total hits | Pickup deadline | Result |
+| --- | --- | --- | --- |
+| Reranked, default check | 2 → 2 | Lost, outside the check | PASS (0) |
+| Same ranking, deadline protected | 2 → 2 | Lost | FAIL (1) |
+| Fixed, deadline protected | 2 → 3 | Kept | PASS (0) |
+
+If the grades cannot settle a protected loss, the result stays REVIEW (3) unless another failure is certain. A query that fails in both runs has lost nothing. Use `--protect-queries` with `check` for ranked IDs or `audit` for versioned text.
+
+[Five-minute walkthrough](examples/audit/README.md#protect-the-pickup-deadline-in-five-minutes) · [한국어 5분 실습](examples/audit/README.md#5분-실습으로-수령-기한-지키기) · [Python API](docs/usage.en.md#protect-critical-queries) · [Protect a RAG query](examples/rag/README.md#protect-a-rag-query) · [PR workflow](examples/rag/retrieval.yml)
+
 ## Review once, check the next ranking
 
 In the [five-minute library example](examples/audit/README.md#reuse-a-review-in-five-minutes), you grade two passages. The first candidate loses an answer. A second candidate brings it back. All nine verified grades still apply, so the next comparison passes without asking again.
@@ -86,7 +106,7 @@ Try another change by giving `--demo` a name. The [six articles and labels](exam
 | `pending` · drop the word “restore” | −1 to 0 | REVIEW | 3 |
 | `reviewed` · same ranking, one more judgment | 0 | PASS | 0 |
 
-A tie passes. Invalid input exits with 2. REVIEW stays unresolved even if your review budget runs out. Only PASS exits zero. The [example workflow](.github/workflows/retrieval.yml) checks that a deliberately unresolved fixture returns 3 and that the normal comparison passes.
+By default, a tie passes. Invalid input exits with 2. REVIEW stays unresolved even if your review budget runs out. Only PASS exits zero. The [example workflow](.github/workflows/retrieval.yml) checks that a deliberately unresolved fixture returns 3 and that the normal comparison passes.
 
 ## Why a missing judgment matters
 
@@ -145,16 +165,16 @@ In [GitHub Actions](.github/workflows/retrieval.yml), the example appends the ag
 - **What are the scores under my usual evaluation policy?** Use [ir_measures](https://ir-measur.es/en/latest/measures.html#success) or [trec_eval](https://github.com/usnistgov/trec_eval). Compare the same query set, tie order and grade threshold.
 - **Is a generated answer faithful to its context?** That needs a separate evaluation, such as [Ragas faithfulness](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/).
 
-Keep the queries, passage boundaries, document versions and labeling policy fixed. A pass can hide losses on individual queries. These bounds cannot account for incorrect labels or predict behavior on unseen traffic. See the [guide](docs/usage.en.md) for review budgets, input formats and limitations.
+Keep the queries, passage boundaries, document versions and labeling policy fixed. A pass can hide losses on unprotected queries. These bounds cannot account for incorrect labels or predict behavior on unseen traffic. See the [guide](docs/usage.en.md) for review budgets, input formats and limitations.
 
 ## Install and contribute
 
-For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.7.0) includes the wheel, source archive and checksums.
+For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.8.0) includes the wheel, source archive and checksums.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.7.0/groundtruth_lab-0.7.0-py3-none-any.whl
+python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.8.0/groundtruth_lab-0.8.0-py3-none-any.whl
 groundtruth-lab check --demo --format markdown
 ```
 

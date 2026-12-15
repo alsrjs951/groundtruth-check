@@ -131,3 +131,17 @@ jobs:
               assert not second.decision.next_reviews
           PY
           echo 'Fictional rankings · FAIL → PASS · 9 reused · 0 new requests' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show a hidden loss and its fix using fictional queries
+        shell: bash
+        run: |
+          set -euo pipefail
+          selection="$RUNNER_TEMP/library/critical.jsonl"
+          python -B -m groundtruth audit --demo reranked --format markdown >> "$GITHUB_STEP_SUMMARY"
+          code=0
+          python -B -m groundtruth audit --demo reranked --protect-queries "$selection" \
+            --format markdown >> "$GITHUB_STEP_SUMMARY" || code=$?
+          test "$code" -eq 1
+          python -B -m groundtruth audit --demo fixed --protect-queries "$selection" \
+            --format markdown >> "$GITHUB_STEP_SUMMARY"
+          echo 'Fictional comparison · Overall PASS → protected FAIL → fixed PASS' >> "$GITHUB_STEP_SUMMARY"

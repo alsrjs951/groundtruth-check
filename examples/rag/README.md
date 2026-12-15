@@ -2,7 +2,29 @@
 
 [한국어 실습](#내-rag-검색-결과로-실습하기) · [Example input](results.json) · [Adapter](convert.py) · [Pull request workflow](retrieval.yml)
 
-A library visitor asks how long they can borrow a laptop. The new ranker moves the four-hour answer below an announcement about paintings. Does the change lose the answer at your cutoff? Try the fictional example locally, then map your own retriever's output to the same fields. You need Python 3.9+ and the [source](https://github.com/alsrjs951/groundtruth-check/tree/v0.7.0).
+A library visitor asks how long they can borrow a laptop. The new ranker moves the four-hour answer below an announcement about paintings. Does the change lose the answer at your cutoff? Try the fictional example locally, then map your own retriever's output to the same fields. You need Python 3.9+ and the [source](https://github.com/alsrjs951/groundtruth-check/tree/v0.8.0).
+
+## Protect a RAG query
+
+A new ranking answers a question about paintings and loses the laptop loan period. Before ranking, the library chose `laptop` as a protected ID. Compare the [two fictional retrieval results](two-queries.json), the [grades for their original context](grades.jsonl) and the [one-line list](critical.jsonl).
+
+From a source checkout, use a new local folder and run the commands separately. The source includes the adapter. To use a wheel, call the adapter with the source files and replace `python3 -B -m groundtruth` with `groundtruth-lab`.
+
+```sh
+work="$HOME/rag-protected"
+python3 -B -m examples.rag.convert examples/rag/two-queries.json "$work"
+python3 -B -m groundtruth snapshot --context "$work/before.jsonl" \
+  --qrels examples/rag/grades.jsonl --policy direct-v1 --out "$work/grades.json"
+python3 -B -m groundtruth audit --baseline "$work/before.jsonl" --candidate "$work/after.jsonl" \
+  --history "$work/grades.json" --k 1 --min-rel 2 --policy direct-v1 --format markdown
+python3 -B -m groundtruth audit --baseline "$work/before.jsonl" --candidate "$work/after.jsonl" \
+  --history "$work/grades.json" --k 1 --min-rel 2 --policy direct-v1 \
+  --protect-queries examples/rag/critical.jsonl --format markdown
+```
+
+Expected results are **PASS (0)** at one hit each, then **FAIL (1)** on the same rankings. All four judgments still match. Only the protected requirement changed.
+
+For your own retriever, map `question_id` to a stable ID and keep the original order of `before` and `after`. Pick IDs for the list before you inspect the new results. Use only judgments collected on the recorded context. If you have none, skip the snapshot and remove `--history`. For unresolved pairs, replace `--format markdown` with `--session "$work/review" --interactive` on a private terminal. Keep real rankings, grades and the list local.
 
 ## One query, two cutoffs
 
@@ -60,9 +82,10 @@ Keep input, output and session folders outside your repository. Only copy fictio
 ```sh
 groundtruth-lab check --init-example eval
 cp eval/improved.jsonl eval/candidate.jsonl
+printf '%s\n' '{"qid":"recover"}' > eval/critical.jsonl
 ```
 
-Copy [retrieval.yml](retrieval.yml) to `.github/workflows/retrieval.yml` and include only the workflow and `eval/{baseline,candidate,known}.jsonl` in a test PR. It verifies the download against the release checksums and writes aggregate Markdown. After a pass it also checks reuse on a second ranking using only the bundled library and its fictional grades. No real snapshot or session is needed. Replacing the candidate with `regressed.jsonl` returns FAIL (1), and `pending.jsonl` returns REVIEW (3). Invalid input exits 2. All three stop the job. For your own fixture, use approved [rank and grade files](../../docs/usage.en.md#compare-your-own-runs) and set the depth and threshold. Keep IDs and labels stable across versions.
+Copy [retrieval.yml](retrieval.yml) to `.github/workflows/retrieval.yml` and include only the workflow and `eval/{baseline,candidate,known,critical}.jsonl` in a test PR. It verifies the download against the release checksums and writes aggregate Markdown. After the real check passes, a fictional example expects PASS, a protected FAIL, then a fixed PASS. Only that example accepts the deliberate failure. Review changes to the selection and baseline separately. A contributor can weaken the test by changing either file. No real snapshot or session is needed. Replacing the candidate with `regressed.jsonl` returns FAIL (1), and `pending.jsonl` returns REVIEW (3). Invalid input exits 2. All three stop the job. For your own fixture, use approved [rank and grade files](../../docs/usage.en.md#compare-your-own-runs) and set the depth and threshold. Keep IDs and labels stable across versions.
 
 ## 내 RAG 검색 결과로 실습하기
 
@@ -75,9 +98,31 @@ Copy [retrieval.yml](retrieval.yml) to `.github/workflows/retrieval.yml` and inc
 
 설치판에서는 복사한 파일로 `python convert.py input.json NEW_FOLDER`를 실행합니다. 파일 없이 `before, after = convert(results)`로 받아 [audit](../../docs/usage.md#예전-판정을-다시-써도-되는지-확인하기)에 넘겨도 됩니다. 판정 당시의 기록이 있는 경우에만 `--history`를 지정하세요. 원문·출력·검수 폴더는 저장소 밖에 보관합니다.
 
-**PR 검사**는 위 [PR 실습 명령](#copy-a-pr-check)으로 공개 가능한 가상 순위와 등급을 만듭니다. [워크플로](retrieval.yml)를 내 저장소의 `.github/workflows/retrieval.yml`에 복사하고 `eval`의 `baseline.jsonl`, `candidate.jsonl`, `known.jsonl`만 함께 올립니다. 내려받은 설치 파일의 체크섬을 확인하고 집계만 요약에 남깁니다. 예시는 통과합니다. 후보 파일을 `regressed.jsonl`로 교체하면 하락(1), `pending.jsonl`이면 보류(3), 입력 오류는 2로 검사가 중단됩니다. 다른 [가상 순위와 등급](../../docs/usage.md#2-내-검색-결과와-판정표로-비교하기)을 사용하려면 k와 성공 기준도 맞추세요. 실제 자료는 로컬에서만 처리하세요.
+**PR 검사**는 위 [PR 실습 명령](#copy-a-pr-check)으로 공개 가능한 가상 순위와 등급을 만듭니다. [워크플로](retrieval.yml)를 내 저장소의 `.github/workflows/retrieval.yml`에 복사하고 `eval`의 `baseline.jsonl`, `candidate.jsonl`, `known.jsonl`과 `critical.jsonl`만 함께 올립니다. 내려받은 설치 파일의 체크섬을 확인하고 집계만 요약에 남깁니다. 예시는 통과합니다. 후보 파일을 `regressed.jsonl`로 교체하면 하락(1), `pending.jsonl`이면 보류(3), 입력 오류는 2로 검사가 중단됩니다. 다른 [가상 순위와 등급](../../docs/usage.md#2-내-검색-결과와-판정표로-비교하기)을 사용하려면 k와 성공 기준도 맞추세요. 실제 자료는 로컬에서만 처리하세요.
 
-PR 검사를 통과하면 설치판의 가상 도서관 자료만으로 다음 순위에서도 판정이 재사용되는지 확인합니다. 실제 검수 이력이나 판정 기록은 CI에 올리지 않습니다.
+PR 검사가 통과하면 설치판의 가상 자료에서 기본 통과, 지정 하락, 수정 후 통과 순서를 확인합니다. 가상 재현에서만 의도한 실패 코드를 허용합니다. 기준 순위와 지정 목록을 바꾸면 검사 기준이 달라지므로 변경 내역을 따로 검토하세요. 실제 검수 이력이나 판정 기록은 CI에 올리지 않습니다.
+
+## 내 RAG에서 중요한 질문 지정하기
+
+새 검색기는 그림이 들어오는 시기를 찾아주지만 노트북 대여 시간은 놓칩니다. 도서관은 비교 전에 대여 시간 질문의 ID인 `laptop`을 지정했습니다. [가상 검색 결과](two-queries.json), [기존 문맥의 등급](grades.jsonl), [지정 목록](critical.jsonl)을 확인하세요.
+
+소스 저장소 루트에서 새 경로를 정하고 명령을 따로 실행하세요. 변환기는 소스에 들어 있습니다. 설치판을 쓸 때도 첫 변환에는 소스의 예제 파일을 사용하고 나머지 명령의 `python3 -B -m groundtruth`를 `groundtruth-lab`으로 바꾸세요.
+
+```sh
+work="$HOME/rag-protected"
+python3 -B -m examples.rag.convert examples/rag/two-queries.json "$work"
+python3 -B -m groundtruth snapshot --context "$work/before.jsonl" \
+  --qrels examples/rag/grades.jsonl --policy direct-v1 --out "$work/grades.json"
+python3 -B -m groundtruth audit --baseline "$work/before.jsonl" --candidate "$work/after.jsonl" \
+  --history "$work/grades.json" --k 1 --min-rel 2 --policy direct-v1 --format markdown
+python3 -B -m groundtruth audit --baseline "$work/before.jsonl" --candidate "$work/after.jsonl" \
+  --history "$work/grades.json" --k 1 --min-rel 2 --policy direct-v1 \
+  --protect-queries examples/rag/critical.jsonl --format markdown
+```
+
+같은 판정 네 쌍을 재사용합니다. 전체 성공 수는 하나씩 같아 **PASS(0)**입니다. 같은 순위에 대여 시간 질문을 지정하면 **FAIL(1)**입니다.
+
+내 자료에서는 `question_id`를 일관된 ID로 두고 `before`와 `after`의 순서를 보존하세요. 새 결과를 보기 전에 지킬 질문을 고릅니다. 판정 당시 문맥이 남아 있는 등급만 기록하세요. 검수 기록이 없으면 저장 단계를 건너뛰고 `--history`를 뺍니다. 보류가 나오면 개인 터미널에서 `--format markdown` 대신 `--session "$work/review" --interactive`를 넣고 검수하세요. 실제 자료와 지정 목록은 로컬에 두세요.
 
 ## 새 구절만 검수하기
 

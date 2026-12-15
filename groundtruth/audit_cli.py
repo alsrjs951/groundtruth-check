@@ -21,6 +21,8 @@ _EXAMPLE_FILES = (
     "before.jsonl",
     "after.jsonl",
     "reranked.jsonl",
+    "fixed.jsonl",
+    "critical.jsonl",
     "reviewed.jsonl",
     "README.md",
 )
@@ -79,7 +81,7 @@ def _parse(command, argv):
             "--demo",
             nargs="?",
             const="stale",
-            choices=("stale", "reviewed", "unchanged", "conflict"),
+            choices=("stale", "reviewed", "unchanged", "conflict", "reranked", "fixed"),
             help="Run the fictional library example",
         )
         source.add_argument(
@@ -304,7 +306,9 @@ def _demo(name):
     before = folder.joinpath("before.jsonl")
     after = folder.joinpath("after.jsonl")
     policy = "direct-v1"
-    if name in ("reviewed", "unchanged"):
+    if name in ("reranked", "fixed"):
+        after = folder.joinpath(name + ".jsonl")
+    if name in ("reviewed", "unchanged", "reranked", "fixed"):
         history = snapshot(before, folder.joinpath("reviewed.jsonl"), policy=policy)
     else:
         history = snapshot(past, folder.joinpath("past-grades.jsonl"), policy=policy)
