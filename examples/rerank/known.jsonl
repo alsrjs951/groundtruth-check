@@ -1,0 +1,8 @@
+{"qid":"card","sid":"card-overview","label":1}
+{"qid":"card","sid":"fees","label":0}
+{"qid":"pickup","sid":"hold-v1","label":0}
+{"qid":"pickup","sid":"pickup-map","label":1}
+{"qid":"pickup","sid":"returns","label":0}
+{"qid":"renew","sid":"account","label":0}
+{"qid":"renew","sid":"renew-guide","label":1}
+{"qid":"renew","sid":"renew-limit","label":2}
