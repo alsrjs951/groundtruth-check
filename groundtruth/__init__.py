@@ -5,7 +5,7 @@ from .comparison import Comparison, ReviewRequest, compare
 from .provenance import Audit, AuditedPair, AuditError, audit, snapshot
 from .regression import Regression, check, check_cases
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 __all__ = [
     "Audit",
     "AuditedPair",

@@ -1,10 +1,26 @@
 # Can we still use these grades?
 
-[한국어 실습](#예전-판정을-다시-써도-될까요) · [Source and tests](https://github.com/alsrjs951/groundtruth-check/tree/v0.4.0/tests) · [Usage](https://github.com/alsrjs951/groundtruth-check/blob/v0.4.0/docs/usage.en.md)
+[한국어 실습](#예전-판정을-다시-써도-될까요) · [Source and tests](https://github.com/alsrjs951/groundtruth-check/tree/v0.5.0/tests) · [Usage](https://github.com/alsrjs951/groundtruth-check/blob/v0.5.0/docs/usage.en.md)
 
 A fictional library edited its handbook, then changed its search ranking. One passage kept the same ID. A second got a new ID. Using the old grades would clear a change that actually loses an answer.
 
 The three questions ask what proof to bring for a library card, how long to collect a hold and how often to renew a book. A passage can give a direct answer (2), relate to the topic (1) or miss it (0). A query succeeds if either of the first two passages scores 2.
+
+## Five-minute review
+
+From the source directory on macOS or Linux, run this in a private terminal. With the wheel installed, replace `python3 -B -m groundtruth` with `groundtruth-lab`. Choose a fresh directory under your home folder.
+
+```sh
+python3 -B -m groundtruth audit --demo --interactive --session "$HOME/library-demo"
+```
+
+| At the prompt | Enter | What happens |
+| --- | --- | --- |
+| REVIEW · proof for a card | `2` | The passage names both documents. One answer is saved. |
+| REVIEW · time to collect a hold | `?` | Stop with exit 3. Run the same command again. |
+| REVIEW · same question | `2` | Five days answers it. FAIL (1), two successful queries fall to one. |
+
+For a counterfactual, use a fresh directory and enter `0` or `1` first. That one answer yields PASS (0) because the baseline can now answer at most one question. This illustrates the impact of a mistaken grade. Use the text to decide in real reviews.
 
 ## Run the four outcomes
 
@@ -62,7 +78,23 @@ When saving new work, the context must cover every graded passage, including any
 
 ## 예전 판정을 다시 써도 될까요?
 
-가상 도서관이 안내문을 고치고 검색 순서도 바꿨습니다. 카드 발급에 필요한 서류, 예약 도서 수령 기한, 연장 횟수를 묻는 질문 세 개를 비교합니다. 상위 두 구절 중 하나라도 질문에 직접 답하면 성공입니다. 위의 네 명령은 소스 루트에서 각각 실행하세요. 설치한 뒤에는 `python3 -B -m groundtruth` 부분을 `groundtruth-lab`으로 바꿉니다.
+가상 도서관이 안내문을 고치고 검색 순서도 바꿨습니다. 카드 발급에 필요한 서류, 예약 도서 수령 기한, 연장 횟수를 묻는 질문 세 개를 비교합니다. 상위 두 구절 중 하나라도 질문에 직접 답하면 성공입니다. 위의 네 가지 결과를 확인하는 명령은 소스 루트에서 각각 실행하세요. 설치한 뒤에는 `python3 -B -m groundtruth` 부분을 `groundtruth-lab`으로 바꿉니다.
+
+### 5분 검수 실습
+
+macOS·Linux의 개인 터미널에서 새 폴더 이름을 지정합니다. 설치판에서는 `python3 -B -m groundtruth` 대신 `groundtruth-lab`을 씁니다.
+
+```sh
+python3 -B -m groundtruth audit --demo --interactive --session "$HOME/library-demo"
+```
+
+1. **REVIEW** · 카드 발급 서류를 묻습니다. 신분증과 공과금 고지서가 명시돼 있어 `2`를 입력하고 Enter를 누릅니다.
+2. **REVIEW** · 예약 도서 수령 기한에서 `?`로 보류합니다. 종료 코드 3입니다. 같은 명령을 다시 실행합니다.
+3. **FAIL** · 같은 구절에 5일이라고 나와 있으므로 `2`를 입력합니다. 성공 질문이 2개에서 1개로 줄어 하락(1)으로 끝납니다.
+
+다른 새 폴더에서 첫 점수를 일부러 `0`이나 `1`로 바꾸면 A가 성공할 수 있는 질문이 최대 하나여서 한 건만으로 PASS(0)입니다. 잘못된 점수가 결론을 뒤집는 예입니다. [내 검색 결과에 적용하기](https://github.com/alsrjs951/groundtruth-check/blob/v0.5.0/docs/usage.md#로컬에서-검수-마치기)
+
+### 판정 근거
 
 - **옛 0점을 믿으면 통과합니다.** `proof`에는 원래 개관 시간만 있었습니다. 같은 ID의 본문이 신분증과 공과금 고지서를 안내하는 내용으로 바뀌었습니다. 이전의 0점을 그대로 넣으면 A가 성공할 수 있는 질문이 최대 하나로 제한됩니다.
 - **판본을 확인하면 보류합니다.** 아홉 쌍 중 일곱 쌍은 다시 쓸 수 있습니다. `proof`의 0점은 본문이 달라 보류하고 수령 장소만 설명하던 `hold-v1`의 0점도 새 ID `hold-v2`에 옮기지 않습니다. A는 0~2개, B는 1개라서 아직 하락할 수 있습니다.

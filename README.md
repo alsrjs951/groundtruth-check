@@ -25,6 +25,16 @@ Seven grades still apply. One text changed and one passage has a new ID. Run `py
 
 [Reproduce the false pass](examples/audit/README.md) · [Verify your own grades](docs/usage.en.md#verify-old-grades-before-reuse) · [한국어 실습](examples/audit/README.md#예전-판정을-다시-써도-될까요)
 
+### Finish the review in your terminal
+
+On macOS or Linux, run this from a private terminal with a new session directory. Enter `2` for the card documents and `2` for the five-day pickup window. Each answer is saved. The result goes from **REVIEW → REVIEW → FAIL**. To pause, enter `?` or `q` and repeat the command later.
+
+```sh
+python3 -B -m groundtruth audit --demo --interactive --session "$HOME/library-demo"
+```
+
+[Five-minute review](examples/audit/README.md#five-minute-review) · [Use your RAG results](docs/usage.en.md#finish-a-review-locally) · [5분 검수 실습](examples/audit/README.md#5분-검수-실습) · [내 검색 결과에 적용](docs/usage.md#로컬에서-검수-마치기)
+
 ## Try a change with stable passage IDs
 
 ```sh
@@ -105,12 +115,12 @@ Keep the queries, passage boundaries, document versions and labeling policy fixe
 
 ## Install and contribute
 
-For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.4.0) includes the wheel, source archive and checksums.
+For a separate project, use a fresh virtual environment. The [release](https://github.com/alsrjs951/groundtruth-check/releases/tag/v0.5.0) includes the wheel, source archive and checksums.
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.4.0/groundtruth_lab-0.4.0-py3-none-any.whl
+python -m pip install --no-index --no-deps https://github.com/alsrjs951/groundtruth-check/releases/download/v0.5.0/groundtruth_lab-0.5.0-py3-none-any.whl
 groundtruth-lab check --demo --format markdown
 ```
 
